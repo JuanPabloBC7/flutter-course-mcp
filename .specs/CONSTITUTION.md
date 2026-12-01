@@ -6,7 +6,8 @@
 ## Stack permitido
 
 - Node 20 + TypeScript (`strict: true`).
-- Express 4 para la capa HTTP.
+- SDK MCP (`@modelcontextprotocol/server`) con transporte stdio.
+- Zod para validar las entradas de las tools.
 - Prohibido: nuevos ORMs o librerías sin mantenimiento activo.
 - Prohibido: agregar dependencias sin aprobación explícita en un PR.
 

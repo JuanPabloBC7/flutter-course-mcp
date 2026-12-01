@@ -11,7 +11,7 @@
 - [ ] Transferencia válida entre monedas → 201, débito + crédito convertido (R3, R8)
 - [ ] Saldo insuficiente → 422 `INSUFFICIENT_FUNDS`, saldo intacto (R6, R7)
 - [ ] Tasa expirada (>60 s) → 409 `RATE_EXPIRED`, sin movimientos (R4)
-- [ ] Asientos contables de una transferencia completada suman cero (R9)
+- [x] Asientos contables de una transferencia completada suman cero (R9)
 
 **Depende de:** —
 **Terminada si:** los 5 tests existen y **fallan por la razón correcta** (aún no
@@ -41,7 +41,7 @@ en verde.
 
 - [ ] Bloquear saldo de origen con `SELECT … FOR UPDATE` (bloqueo pesimista)
 - [ ] Saldo insuficiente → estado REJECTED + 422 (R6)
-- [ ] Garantizar saldo nunca negativo, incluido saldo == monto exacto (R7)
+- [x] Garantizar saldo nunca negativo, incluido saldo == monto exacto (R7)
 - [ ] Test de concurrencia: 2 transferencias en paralelo sobre la misma
       billetera no dejan saldo negativo
 
@@ -54,8 +54,8 @@ en verde.
 
 **Archivo:** `src/transfers/repository.ts` (asientos), `src/transfers/service.ts`
 
-- [ ] Generar asientos `LedgerEntry` (DEBIT/CREDIT) que sumen cero (R9)
-- [ ] Rollback total si el crédito falla tras el débito (atomicidad, R8)
+- [x] Generar asientos `LedgerEntry` (DEBIT/CREDIT) que sumen cero (R9)
+- [x] Rollback total si el crédito falla tras el débito (atomicidad, R8)
 - [ ] Liberar el saldo bloqueado al pasar a EXPIRED o REJECTED
       [pendiente de `[NEEDS CLARIFICATION]` en la SPEC]
 - [ ] Actualizar SPEC/PLAN si al implementar surge una regla nueva
