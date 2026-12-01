@@ -102,3 +102,32 @@ el host usado (Claude Code, Claude Desktop o Kiro) y el modelo.
   f38d5335-2a3d-42d7-939b-fed9ba838a42 sin segundo débito. W-001 sigue en 400 USD y W-002
   en 192 EUR.
 
+
+## Retrospectiva (paso 8 del taller)
+
+### Qué error del modelo detuvo el servidor
+En el prompt 1 (`Transfiere 100 USD de W-001 a W-002`) el agente cotizó USD a USD,
+aunque W-002 es una billetera en EUR, y llamó a `crear_transferencia` con esa
+cotización. El servidor comparó las monedas de la cotización con las de las
+billeteras y respondió `CURRENCY_MISMATCH`, sin mover dinero. El agente leyó el
+error y su sugerencia ("Cotiza con las monedas reales de las billeteras"), cotizó
+de nuevo USD a EUR a tasa 0.92 y la transferencia salió bien: W-001 quedó en
+40000 centavos y W-002 en 19200.
+
+La regla vive en el servidor, no en el prompt: el modelo se equivocó y el
+servidor lo detuvo. El error llevaba código y sugerencia, y con eso el agente se
+corrigió solo.
+
+### Qué faltó en la spec
+- La descripción de `cotizar` no le dice al agente que las monedas de origen y
+  destino deben salir de las billeteras reales (por ejemplo, consultando antes
+  `consultar_saldo`). El agente solo se enteró del error después de equivocarse.
+  Propuesta, sin aplicar: añadir esa instrucción a la descripción de `cotizar` en
+  `SPEC-MCP.md` y en `src/index.ts`.
+
+### Otras observaciones de la sesión
+- Prompt 2: Kiro no expone los resources MCP al agente, así que `specs://SPEC-TRANSFER`
+  y `billetera://W-003` no se pudieron leer desde el agente. Están cubiertos por los
+  tests automáticos. Queda pendiente repetir ese prompt en un host que sí los exponga.
+- Prompts 3, 4 y 5: el servidor devolvió `INSUFFICIENT_FUNDS`, `QUOTE_EXPIRED` y el
+  mismo resultado con la misma `idempotencyKey`, como se esperaba.
