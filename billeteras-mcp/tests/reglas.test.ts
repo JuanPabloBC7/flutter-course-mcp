@@ -72,10 +72,17 @@ function quoteUsdEur(h: Harness, amount: number): string {
 }
 
 describe('aritmetica de dinero', () => {
-  it('convierte con enteros y redondea hacia abajo', () => {
-    assert.equal(convertAmount(10_000, 920_000n), 9_200);
-    assert.equal(convertAmount(1_001, 920_000n), 920); // 920.92 -> 920
-    assert.equal(convertAmount(1, 920_000n), 0);
+  it('convierte con enteros y redondea al entero mas cercano', () => {
+    assert.equal(convertAmount(10_000, 920_000n), 9_200); // exacto
+    assert.equal(convertAmount(1_001, 920_000n), 921); // 920.92 -> 921
+    assert.equal(convertAmount(1, 920_000n), 1); // 0.92 -> 1
+    assert.equal(convertAmount(4, 100_000n), 0); // 0.4 -> 0
+    assert.equal(convertAmount(51, 10_000n), 1); // 0.51 -> 1
+  });
+  it('si la parte fraccionaria es exactamente 0,5 baja al entero anterior', () => {
+    assert.equal(convertAmount(1, 500_000n), 0); // 0.5 -> 0
+    assert.equal(convertAmount(3, 500_000n), 1); // 1.5 -> 1
+    assert.equal(convertAmount(5, 500_000n), 2); // 2.5 -> 2
   });
 
   it('devuelve siempre enteros', () => {

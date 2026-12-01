@@ -104,7 +104,7 @@ La sesión con un agente real queda pendiente: ver `evidencia/PENDIENTE-sesion-a
 Otros códigos: `SAME_WALLET`, `WALLET_NOT_FOUND`, `CURRENCY_MISMATCH`, `INVALID_AMOUNT`.
 Los errores de negocio llegan como resultado con `isError: true`, nunca como
 excepción. El dinero son enteros en unidad mínima; el monto destino se redondea
-hacia abajo con aritmética `BigInt`.
+al entero más cercano (mayor que 0,5 sube; 0,5 o menos baja) con aritmética `BigInt`.
 
 ## Variable solo para pruebas
 

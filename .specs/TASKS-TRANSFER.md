@@ -70,7 +70,7 @@ en verde.
 
 - [x] Mismo identificador y mismos datos devuelve el resultado original sin mover dinero otra vez (R10)
 - [x] Mismo identificador con datos distintos se rechaza (R10)
-- [ ] Redondear el monto convertido al entero más cercano: mayor que 0,5 sube; 0,5 o menor baja (R8)
+- [x] Redondear el monto convertido al entero más cercano: mayor que 0,5 sube; 0,5 o menor baja (R8)
 
 **Depende de:** T4
 **Terminada si:** los tests de R10 y de redondeo en verde.

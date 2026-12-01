@@ -191,9 +191,6 @@ En todos estos errores no cambia ningún saldo y no se genera ningún asiento.
 - Si el monto destino redondeado es menor que 1, `cotizar` responde
   `INVALID_AMOUNT`.
 
-> **Estado del código:** hoy `reglas.ts` redondea hacia abajo (truncamiento). El
-> cambio al redondeo definido arriba está pendiente y se registra en la tarea T5.
-
 ### Ubicación del código
 
 - `billeteras-mcp/src/reglas.ts`: reglas puras (no conocen MCP, stdio ni zod).

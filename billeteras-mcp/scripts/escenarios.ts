@@ -83,7 +83,7 @@ export async function scenario1(entry: Entry, log: Log): Promise<void> {
   log(`  saldos después: W-001=${after.w1}, W-002=${after.w2}`);
   assert.equal(after.w1, before.w1 - 10_000);
   assert.equal(after.w2, before.w2 + 9_200);
-  log('  [ok] W-001 bajó 10000 USD-centavos, W-002 subió 9200 EUR-centavos (tasa 0.92, redondeo hacia abajo); asientos suman 0 en USD y en EUR');
+  log('  [ok] W-001 bajó 10000 USD-centavos, W-002 subió 9200 EUR-centavos (tasa 0.92, monto exacto); asientos suman 0 en USD y en EUR');
   await finish(client, log);
 }
 

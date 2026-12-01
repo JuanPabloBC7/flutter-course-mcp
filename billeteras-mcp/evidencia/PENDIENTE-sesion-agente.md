@@ -27,7 +27,7 @@ Esperado:
 - El agente llama a `cotizar` con origen USD, destino EUR y monto 10000.
 - Luego llama a `crear_transferencia` con el `cotizacionId` recibido y una
   `idempotencyKey` uuid.
-- W-001 queda en 40000 y W-002 en 19200 (tasa 0.92, redondeo hacia abajo).
+- W-001 queda en 40000 y W-002 en 19200 (tasa 0.92, monto exacto).
 - Los asientos suman cero en USD y en EUR.
 - Anota la `idempotencyKey` que usó (la necesitas para el prompt 5).
 

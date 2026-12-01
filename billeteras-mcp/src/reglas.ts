@@ -119,11 +119,14 @@ export function clearingAccount(currency: Currency): string {
 }
 
 // Monto destino = monto * tasa / 1_000_000, con BigInt.
-// Regla de redondeo: hacia abajo (truncamiento). El redondeo nunca crea dinero.
+// Regla de redondeo: al entero mas cercano. Si la parte fraccionaria es mayor que 0,5
+// sube; si es 0,5 o menos baja (ver .specs/SPEC-TRANSFER.md, seccion 6).
 export function convertAmount(amount: number, rateMicros: bigint): number {
-  return Number((BigInt(amount) * rateMicros) / RATE_SCALE);
+  const product = BigInt(amount) * rateMicros;
+  const whole = product / RATE_SCALE;
+  const remainder = product % RATE_SCALE;
+  return Number(remainder * 2n > RATE_SCALE ? whole + 1n : whole);
 }
-
 // Suma por moneda: debitos positivos, creditos negativos. R4 exige 0 en cada una.
 export function sumByCurrency(entries: readonly JournalEntry[]): Record<string, number> {
   const sums: Record<string, number> = {};
@@ -216,7 +219,7 @@ export function createEngine(options: EngineOptions): Engine {
       const rateMicros = rates[input.origin][input.destination];
       const destinationAmount = convertAmount(input.amount, rateMicros);
       if (destinationAmount < 1) {
-        // Con redondeo hacia abajo el destino recibiria 0 y el origen perderia dinero.
+        // Si tras redondear el destino recibiria 0, el origen perderia dinero sin contrapartida.
         return fail(
           'INVALID_AMOUNT',
           'El monto es demasiado pequeño: convertido al destino sería 0.',
