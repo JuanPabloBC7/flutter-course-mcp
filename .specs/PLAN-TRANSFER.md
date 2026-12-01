@@ -174,15 +174,17 @@ interface LedgerEntry {
   `src/credit-cards/test/`).
 - Un test por cada regla R1–R9, más uno de **concurrencia** (dos transferencias
   en paralelo sobre la misma billetera no deben producir saldo negativo).
-- R10 queda pendiente de la aclaración de idempotencia.
+- R10 (idempotencia): un test para el reintento con el mismo identificador y otro para el mismo identificador con datos distintos.
 
-## 7. Dependencias de reglas no resueltas
+## 7. Decisiones de reglas resueltas (Clarify cerrado)
 
-Estas decisiones de la SPEC siguen en `[NEEDS CLARIFICATION]` y bloquean parte
-del plan; deben cerrarse en Clarify antes de implementar:
+Estas decisiones de la SPEC ya están confirmadas:
 
-- Idempotencia (R10): define si se necesita una tabla/clave como en SPEC-012.
-- Liberación del saldo bloqueado en EXPIRADA/RECHAZADA.
-- Autotransferencia y transferencia misma-moneda.
-- Fuente de la tasa y regla de redondeo del monto convertido.
-- Detalle exacto de los asientos contables por estado final.
+- Idempotencia (R10): se exige un identificador por intento. Mismo identificador
+  y mismos datos devuelve el resultado original; no vence mientras el servicio
+  esté en ejecución.
+- Saldo bloqueado en EXPIRADA/RECHAZADA: se libera completo.
+- Misma moneda entre billeteras distintas: permitida con tasa 1:1.
+- Fuente de la tasa: tablas internas. Monto convertido: entero redondeado al
+  más cercano (mayor que 0,5 sube; 0,5 o menor baja).
+- Asientos contables: solo COMPLETADA genera asientos; RECHAZADA y EXPIRADA no.

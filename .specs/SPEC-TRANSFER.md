@@ -54,9 +54,10 @@ tasa ya vencida o movimientos contables descuadrados.
   sumen cero** (partida doble): la suma de débitos es igual a la suma de créditos
   expresada en una unidad de referencia común.
 - **R10.** La misma solicitud reintentada NO DEBE producir una segunda
-  transferencia. [NEEDS CLARIFICATION: ¿se exige un identificador de
-  idempotencia por intento, como en SPEC-012? ¿o el reintento se trata como
-  operación nueva?]
+  transferencia. Cada intento DEBE llevar un identificador de idempotencia: si
+  se reintenta con el mismo identificador y los mismos datos, el sistema DEBE
+  devolver el resultado original sin mover dinero otra vez. El identificador se
+  conserva mientras el servicio esté en ejecución (sin vencimiento definido).
 
 ## 4. Máquina de estados
 
@@ -75,8 +76,11 @@ CREADA ── cotizar ──> TASA_CONGELADA ── bloquear ──> SALDO_BLOQU
 - **SALDO_BLOQUEADO**: el monto quedó reservado en origen (R5).
 - **COMPLETADA**: estado final exitoso; saldos movidos y asientos generados
   (R8, R9).
-- **EXPIRADA**: estado final por vencimiento de la tasa (R4).
-- **RECHAZADA**: estado final por saldo insuficiente (R6).
+- **EXPIRADA**: estado final por vencimiento de la tasa (R4). Si había saldo
+  bloqueado, se libera completo.
+- **RECHAZADA**: estado final por saldo insuficiente (R6). Si había saldo
+  bloqueado, se libera completo y la billetera de origen queda con el saldo que
+  tenía antes.
 
 ## 5. Criterios de aceptación (Gherkin)
 
@@ -116,6 +120,18 @@ Caracteristica: Transferencia multidivisa
     Cuando el debito se aplica pero el credito falla
     Entonces se revierte el debito
     Y ninguna billetera queda descuadrada
+
+  Escenario: Reintento con el mismo identificador (R10)
+    Dado una transferencia completada con el identificador K1
+    Cuando llega otra solicitud con K1 y los mismos datos
+    Entonces el resultado es identico al original
+    Y no se debita ni acredita ningun monto otra vez
+
+  Escenario: Billeteras distintas con la misma moneda (R3, R8)
+    Dado dos billeteras distintas en USD
+    Cuando se completa una transferencia entre ellas
+    Entonces la tasa es 1:1
+    Y el monto acreditado es igual al monto debitado
 ```
 
 ## 6. Casos borde y errores
@@ -125,15 +141,17 @@ Caracteristica: Transferencia multidivisa
   negativo) (R7).
 - Tasa que expira justo durante la liquidación → EXPIRADA; no se liquida (R4).
 - Fallo del sistema entre débito y crédito → se revierte todo (R8).
-- [NEEDS CLARIFICATION: ¿qué ocurre con el saldo bloqueado si la transferencia
-  termina EXPIRADA o RECHAZADA? Se asume que el bloqueo se libera, pero debe
-  confirmarse.]
-- [NEEDS CLARIFICATION: ¿puede una billetera transferirse a sí misma, o hacia
-  una billetera con la misma moneda (tasa 1:1)? ¿Se permite o se rechaza?]
-- [NEEDS CLARIFICATION: ¿quién define la tasa de cambio (proveedor externo,
-  tabla interna) y con cuántos decimales se redondea el monto convertido?]
-- [NEEDS CLARIFICATION: ¿qué asientos contables exactos se generan en cada
-  estado final (COMPLETADA, EXPIRADA, RECHAZADA)?]
+- Saldo bloqueado en una transferencia EXPIRADA o RECHAZADA → se libera
+  completo; la billetera de origen conserva el saldo que tenía antes.
+- Transferencia entre dos billeteras **distintas** de la misma moneda → se
+  permite, con tasa 1:1.
+- Tasa de cambio → la definen tablas internas del sistema; no hay proveedor
+  externo.
+- Monto convertido → siempre es un entero en la unidad mínima de la moneda
+  destino. Se redondea al entero más cercano: si la parte fraccionaria es mayor
+  que 0,5 sube al entero siguiente; si es 0,5 o menor baja al entero anterior.
+- Asientos contables → solo la transferencia COMPLETADA genera asientos (R9).
+  Una transferencia RECHAZADA o EXPIRADA no genera asientos ni modifica saldos.
 
 ## 7. No-objetivos
 
@@ -145,13 +163,10 @@ Explícitamente **fuera** del alcance de esta spec:
 - Gestión de las tasas de cambio (origen, actualización, histórico): esta spec
   solo las *consume* congeladas.
 - Alta/baja de billeteras y de monedas soportadas.
+- Vencimiento del identificador de idempotencia (R10): por ahora se conserva
+  mientras el servicio esté en ejecución.
 
 ## 8. Preguntas abiertas
 
-Deben resolverse en la fase **Clarify** antes de pasar al PLAN:
-
-- [NEEDS CLARIFICATION: R10 — estrategia de idempotencia ante reintentos.]
-- [NEEDS CLARIFICATION: destino del saldo bloqueado en EXPIRADA/RECHAZADA.]
-- [NEEDS CLARIFICATION: autotransferencia y transferencia misma-moneda.]
-- [NEEDS CLARIFICATION: fuente de la tasa y regla de redondeo.]
-- [NEEDS CLARIFICATION: detalle de los asientos contables por estado final.]
+Ninguna. La fase **Clarify** quedó cerrada: las decisiones están en R10, en la
+máquina de estados (sección 4) y en los casos borde (sección 6).

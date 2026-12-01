@@ -57,11 +57,23 @@ en verde.
 - [x] Generar asientos `LedgerEntry` (DEBIT/CREDIT) que sumen cero (R9)
 - [x] Rollback total si el crédito falla tras el débito (atomicidad, R8)
 - [ ] Liberar el saldo bloqueado al pasar a EXPIRED o REJECTED
-      [pendiente de `[NEEDS CLARIFICATION]` en la SPEC]
 - [ ] Actualizar SPEC/PLAN si al implementar surge una regla nueva
 
 **Depende de:** T3
 **Terminada si:** suite completa en verde y los asientos cuadran en cero.
+
+---
+
+## T5 · Idempotencia y redondeo — cubre R10 y la regla de redondeo de R8
+
+**Archivo:** `billeteras-mcp/src/reglas.ts`, `billeteras-mcp/tests/reglas.test.ts`
+
+- [x] Mismo identificador y mismos datos devuelve el resultado original sin mover dinero otra vez (R10)
+- [x] Mismo identificador con datos distintos se rechaza (R10)
+- [ ] Redondear el monto convertido al entero más cercano: mayor que 0,5 sube; 0,5 o menor baja (R8)
+
+**Depende de:** T4
+**Terminada si:** los tests de R10 y de redondeo en verde.
 
 ---
 
@@ -76,15 +88,12 @@ en verde.
 | R5    | T1, T3      |
 | R6    | T1, T3      |
 | R7    | T1, T3      |
-| R8    | T1, T2, T4  |
+| R8    | T1, T2, T4, T5 |
 | R9    | T1, T4      |
-| R10   | — (bloqueada por `[NEEDS CLARIFICATION]`: idempotencia) |
+| R10   | T5          |
 
-Ninguna regla queda huérfana salvo R10, que depende de una aclaración pendiente.
+Ninguna regla queda huérfana.
 
-## Pendientes antes de implementar (fase Clarify)
+## Fase Clarify
 
-Las tareas asumen que primero se resuelven los `[NEEDS CLARIFICATION]` de la
-SPEC. En particular, T4 incluye la liberación del saldo bloqueado, que depende
-de confirmar ese comportamiento. R10 (idempotencia) no tiene tarea hasta que se
-decida si se exige una clave por intento.
+Cerrada. Las decisiones están en `SPEC-TRANSFER.md` (R10, sección 4 y sección 6).

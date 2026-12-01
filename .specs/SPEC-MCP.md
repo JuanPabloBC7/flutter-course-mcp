@@ -109,7 +109,7 @@ SDK los informa como resultado con `isError` y el texto "Input validation error"
 | `SAME_WALLET` | Origen y destino son la misma billetera. | Elegir una billetera destino distinta. |
 | `WALLET_NOT_FOUND` | Alguna billetera no existe. Incluye los ids válidos. | Usar uno de los ids listados. |
 | `CURRENCY_MISMATCH` | La moneda de una billetera no coincide con la de la cotización. | Cotizar con las monedas reales de las billeteras (consultar su saldo primero). |
-| `INVALID_AMOUNT` | El monto no es un entero positivo dentro del tope, o convertido al destino daría 0 (con redondeo hacia abajo el origen perdería dinero sin que el destino reciba nada). | Enviar un entero mayor que 0, en centavos, y aumentarlo si es demasiado pequeño. |
+| `INVALID_AMOUNT` | El monto no es un entero positivo dentro del tope, o convertido al destino daría 0 (el origen perdería dinero sin que el destino reciba nada). | Enviar un entero mayor que 0, en centavos, y aumentarlo si es demasiado pequeño. |
 | `IDEMPOTENCY_KEY_REUSED` | La llave ya se usó con datos distintos (R5). | Generar una `idempotencyKey` nueva para una operación nueva. |
 | `TRANSFER_FAILED` | Falló el crédito y el débito se revirtió (R3). Los saldos no cambiaron. | Reintentar con la misma `idempotencyKey`. |
 
@@ -120,7 +120,7 @@ Se ejecutan de forma automática contra el servidor real por stdio.
 1. **Transferencia exitosa.** *Dado* W-001 (USD, 50 000) y W-002 (EUR, 10 000),
    *cuando* se cotiza 10 000 centavos USD a EUR y se crea la transferencia,
    *entonces* W-001 baja a 40 000, W-002 sube según la tasa congelada (redondeo
-   hacia abajo) y los asientos suman cero en USD y en EUR (R1, R2, R3, R4).
+   al entero más cercano) y los asientos suman cero en USD y en EUR (R1, R2, R3, R4).
 2. **Consulta de saldo y reglas.** *Dado* la pregunta "cuánto tiene W-003 y qué
    reglas aplican", *cuando* el agente lee `billetera://W-003` y
    `specs://SPEC-TRANSFER`, *entonces* obtiene el saldo de W-003 en COP y el texto
@@ -149,15 +149,15 @@ Se ejecutan de forma automática contra el servidor real por stdio.
 
 ## 7. Decisiones del taller
 
-Los puntos marcados `[NEEDS CLARIFICATION]` en SPEC-TRANSFER se resuelven así.
-Todas son **decisión del taller, pendiente de confirmar por negocio**.
+Los temas que estaban abiertos en SPEC-TRANSFER se resuelven así.
+Todas son decisiones **confirmadas por negocio**.
 
-| Tema abierto en SPEC-TRANSFER | Decisión del taller (pendiente de confirmar por negocio) |
+| Tema abierto en SPEC-TRANSFER | Decisión confirmada |
 | --- | --- |
 | Idempotencia (R10): ¿llave por intento o reintento como operación nueva? | Se exige `idempotencyKey` (uuid) por intento. Misma llave y mismos datos devuelve el resultado original sin mover dinero. Misma llave con datos distintos se rechaza. |
 | Autotransferencia y misma moneda | La autotransferencia (mismo id) se rechaza con `SAME_WALLET`. Entre billeteras distintas con la misma moneda se permite con tasa 1:1. |
 | Fuente de la tasa | Tabla interna fija en memoria. No hay API externa. Las tasas se guardan como enteros escalados (millonésimas) y solo se convierten a número en la salida `tasa`. |
-| Redondeo del monto convertido | El monto destino es el producto monto por tasa dividido entre un millón, **redondeado hacia abajo** al entero de unidad mínima (truncamiento). Se calcula con aritmética entera exacta (BigInt), nunca con flotantes. El redondeo nunca crea dinero. |
+| Redondeo del monto convertido | El monto destino es el producto monto por tasa dividido entre un millón, **redondeado al entero más cercano** de la unidad mínima: si la parte fraccionaria es mayor que 0,5 sube; si es 0,5 o menor baja. Se calcula con aritmética entera exacta (BigInt), nunca con flotantes. |
 | Asientos por estado final | Solo la transferencia COMPLETADA genera asientos. Una transferencia rechazada o expirada no genera asientos ni toca saldos. No hay bloqueo de saldo que liberar. |
 | Bloqueo de saldo (R5 de SPEC-TRANSFER) | No se modela como estado visible: la validación, el débito y el crédito ocurren en una sola operación síncrona sin puntos de intercalado. |
 
