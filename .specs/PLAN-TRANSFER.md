@@ -2,179 +2,229 @@
 
 > El *cómo*. Implementa las reglas R1–R10 de `SPEC-TRANSFER.md` respetando
 > `CONSTITUTION.md`. Aquí sí se decide la tecnología.
+>
+> El motor se entrega como el servidor MCP `billeteras-mcp` (transporte stdio,
+> estado en memoria). Las primitivas que expone están en `SPEC-MCP.md`. Para
+> evitar confusiones: las reglas de este plan se citan como **SPEC-TRANSFER Rn**
+> y las reglas R1–R5 de `SPEC-MCP.md`, que son las que usan el código y los
+> tests, como **SPEC-MCP Rn**.
 
 ## 1. Diagrama de flujo
 
 ```
-POST /transfers
+cotizar(origen, destino, monto)
       │
       v
-¿Cuerpo valido? ──no──> 400 VALIDATION_ERROR (R1, R2)
+¿monto entero > 0 y dentro del tope? ──no──> INVALID_AMOUNT        (SPEC-TRANSFER R2)
       │ si
       v
-Crear transferencia (estado CREADA)
-      │
-      v
-Cotizar y congelar tasa (estado TASA_CONGELADA, TTL 60 s)   (R3, R4)
-      │
-      v
-Bloquear saldo en origen (estado SALDO_BLOQUEADO)           (R5)
-      │           │
-      │      saldo insuficiente ──> estado RECHAZADA + 422  (R6, R7)
-      │
-      v
-¿Tasa aun vigente? ──no──> estado EXPIRADA + 409            (R4)
+¿monto destino >= 1 tras redondear? ──no──> INVALID_AMOUNT
       │ si
       v
-Transaccion atomica:                                        (R8)
+Congelar tasa y guardar cotización (TTL 60 s)                      (SPEC-TRANSFER R3, R4)
+      │
+      v
+devuelve cotizacionId, tasa, montoDestino, expiraEn
+
+
+crear_transferencia(origenId, destinoId, cotizacionId, idempotencyKey)
+      │
+      v
+¿idempotencyKey ya procesada? ──si, mismos datos──> mismo resultado, sin mover dinero  (R10)
+      │ no                  └─si, datos distintos─> IDEMPOTENCY_KEY_REUSED
+      v
+¿billeteras existen y son distintas? ──no──> WALLET_NOT_FOUND / SAME_WALLET
+      │ si
+      v
+¿cotización existe y tiene < 60 s? ──no──> QUOTE_EXPIRED           (estado EXPIRADA, R4)
+      │ si
+      v
+¿monedas de las billeteras = monedas de la cotización? ──no──> CURRENCY_MISMATCH
+      │ si
+      v
+¿saldo origen >= monto? ──no──> INSUFFICIENT_FUNDS                 (estado RECHAZADA, R6, R7)
+      │ si
+      v
+Operación atómica en memoria:                                      (R8)
   - debitar origen
-  - acreditar destino (monto * tasa)
-  - escribir asientos contables (suman cero)                (R9)
+  - acreditar destino (monto convertido)
+  - generar asientos que suman cero por moneda                     (R9)
       │        │
-      │   fallo ──> ROLLBACK total, liberar bloqueo
+      │   fallo al acreditar ──> restaurar ambos saldos, TRANSFER_FAILED
       v
-estado COMPLETADA + 201
+guardar resultado por idempotencyKey, consumir la cotización
+      │
+      v
+estado COMPLETADA: devuelve la transferencia con sus asientos
 ```
 
-## 2. Contrato de API
+Los estados EXPIRADA y RECHAZADA de la SPEC no se guardan como transferencias:
+el servidor responde el error correspondiente, no mueve dinero y no genera
+asientos (ver sección 4).
 
-### `POST /transfers`
+## 2. Contrato de las primitivas MCP
 
-Crea y liquida una transferencia.
+El contrato completo (descripciones para el modelo, anotaciones) está en
+`SPEC-MCP.md` sección 2. Aquí se fijan las entradas y salidas.
 
-Cuerpo de la solicitud:
+### `consultar_saldo` (solo lectura)
 
-```json
-{
-  "sourceWalletId": "wlt_usd_001",
-  "destinationWalletId": "wlt_cop_002",
-  "amount": 5000,
-  "sourceCurrency": "USD"
-}
-```
+- Entrada: `billeteraId` (string).
+- Salida: `{ billeteraId, moneda, saldo }`. El saldo es un entero en unidades
+  mínimas.
 
-- `amount`: entero, unidad mínima de `sourceCurrency` (R1, constitución §4).
-- `sourceCurrency`: ISO 4217 (constitución §5).
+### `cotizar` (solo lectura)
 
-Respuesta `201 Created` (estado COMPLETADA):
+- Entrada: `origen` y `destino` (enum `USD`, `EUR`, `COP`) y `monto` (entero
+  positivo en unidades mínimas de la moneda de origen).
+- Salida (`structuredContent`): `{ cotizacionId, tasa, montoDestino, expiraEn }`.
+  `montoDestino` es un entero; `expiraEn` es una fecha ISO 8601.
 
-```json
-{
-  "data": {
-    "transferId": "trf_abc123",
-    "status": "COMPLETED",
-    "sourceWalletId": "wlt_usd_001",
-    "destinationWalletId": "wlt_cop_002",
-    "sourceAmount": 5000,
-    "destinationAmount": 20250000,
-    "sourceCurrency": "USD",
-    "destinationCurrency": "COP",
-    "frozenRate": "4050.00",
-    "completedAt": "2026-10-22T12:00:00.000Z"
-  }
-}
-```
+### `crear_transferencia` (escritura, idempotente)
 
-## 3. Esquemas (JSON Schema / tipos)
+- Entrada: `origenId`, `destinoId`, `cotizacionId` y `idempotencyKey` (uuid).
+- Salida: `{ transferenciaId, origenId, destinoId, monedaOrigen, monedaDestino,
+  montoOrigen, montoDestino, tasa, asientos, saldoOrigen, saldoDestino }`.
+  Cada asiento es `{ cuenta, moneda, direccion, monto }`.
+
+### Resources y prompt
+
+- `specs://SPEC-TRANSFER` (`text/markdown`): devuelve `.specs/SPEC-TRANSFER.md`.
+- `billetera://{id}` (`application/json`): `{ id, moneda, saldo }`. Un id
+  inexistente es un error estándar del protocolo (recurso no encontrado).
+- Prompt `auditar_transferencia` (argumento `transferenciaId`): guía para revisar
+  una transferencia contra las invariantes.
+
+## 3. Tipos principales
+
+Definidos en `billeteras-mcp/src/reglas.ts`. No usan `float` para dinero.
 
 ```ts
-type TransferStatus =
-  | 'CREATED'
-  | 'RATE_FROZEN'
-  | 'BALANCE_LOCKED'
-  | 'COMPLETED'
-  | 'EXPIRED'
-  | 'REJECTED';
+type Currency = 'USD' | 'EUR' | 'COP';           // ISO 4217
 
-interface TransferRecord {
-  transferId: string;
-  sourceWalletId: string;
-  destinationWalletId: string;
-  sourceAmount: number;        // entero, unidad minima (R1)
-  destinationAmount: number;   // entero, monto convertido (R8)
-  sourceCurrency: string;      // ISO 4217
-  destinationCurrency: string; // ISO 4217
-  frozenRate: string;          // decimal como string, sin float (constitucion §4)
-  rateFrozenAt: number;        // epoch ms; expira a los 60 s (R4)
-  status: TransferStatus;
-  createdAt: number;
-}
+interface Wallet { id: string; currency: Currency; balance: number }  // centavos
 
-interface LedgerEntry {
-  transferId: string;
-  walletId: string;
+interface JournalEntry {
+  account: string;                                // billetera o FX_CLEARING_<moneda>
+  currency: Currency;
   direction: 'DEBIT' | 'CREDIT';
-  amount: number;              // entero, unidad minima
-  currency: string;
-  // La suma de DEBIT y CREDIT convertida a una unidad de referencia = 0 (R9)
+  amount: number;                                 // entero, unidad mínima
 }
+
+// Tasas: enteros escalados a millonésimas (1_000_000 = 1.0), tipo bigint.
+type RateTable = Record<Currency, Record<Currency, bigint>>;
 ```
+
+Las tasas viven en una tabla interna fija (`billeteras-mcp/src/datos.ts`), junto
+con las tres billeteras semilla: W-001 (USD 50 000), W-002 (EUR 10 000) y W-003
+(COP 200 000 000), en unidades mínimas.
 
 ## 4. Errores
 
-| HTTP | Código                       | Regla |
-|------|------------------------------|-------|
-| 400  | `VALIDATION_ERROR`           | R1, R2 |
-| 409  | `RATE_EXPIRED`               | R4    |
-| 422  | `INSUFFICIENT_FUNDS`         | R6, R7 |
-| 500  | `INTERNAL_ERROR`             | —     |
+Todos los errores de negocio se devuelven como resultado con `isError: true` y
+el texto `CODIGO: mensaje. Sugerencia`. El servidor no lanza excepciones por
+reglas de negocio. La tabla completa con las sugerencias está en `SPEC-MCP.md`
+sección 4.
+
+| Código | Cuándo | Estado de la SPEC |
+|--------|--------|-------------------|
+| `INVALID_AMOUNT` | Monto no entero, ≤ 0, sobre el tope o que daría 0 al convertir | Validación (SPEC-TRANSFER R2) |
+| `WALLET_NOT_FOUND` | Alguna billetera no existe | — |
+| `SAME_WALLET` | Origen y destino son la misma billetera | — |
+| `QUOTE_EXPIRED` | La cotización no existe, ya se usó o tiene 60 s o más | EXPIRADA (R4) |
+| `CURRENCY_MISMATCH` | La moneda de una billetera no coincide con la cotización | — |
+| `INSUFFICIENT_FUNDS` | Saldo de origen menor que el monto | RECHAZADA (R6, R7) |
+| `IDEMPOTENCY_KEY_REUSED` | Misma llave con datos distintos | R10 |
+| `TRANSFER_FAILED` | Falló el crédito y el débito se revirtió | Atomicidad (R8) |
+
+En todos estos errores no cambia ningún saldo y no se genera ningún asiento.
 
 ## 5. Decisiones técnicas
 
-### Almacenamiento y atomicidad (R7, R8, R9)
+### Almacenamiento y atomicidad (SPEC-TRANSFER R7, R8, R9)
 
-- **PostgreSQL con transacción ACID** (`BEGIN … COMMIT`), reutilizando el patrón
-  de `src/credit-cards/database/pool.ts` (`withTransaction`). Débito, crédito y
-  asientos contables ocurren dentro de la misma transacción: o todo o nada.
-- **Descartado**: Saga con compensación entre servicios. Justificación: el
-  dominio es de un solo almacén de datos, una transacción ACID es más simple y
-  da atomicidad sin orquestación. La Saga se reservaría para un futuro con
-  servicios distribuidos.
+- **Estado en memoria** (`Map` de billeteras, cotizaciones y transferencias por
+  `idempotencyKey`). Se reinicia con el proceso; no hay base de datos.
+  *Alternativa descartada:* PostgreSQL con transacción ACID. Está fuera del
+  alcance del servidor (`SPEC-MCP.md` §6, no-objetivos) y agregaría
+  dependencias que la constitución prohíbe sin aprobación.
+- **Atomicidad por restauración:** el débito y el crédito se aplican juntos. Si
+  el crédito falla, se restauran los dos saldos a su valor anterior y no se
+  registran asientos (SPEC-MCP R3). El paso de crédito es inyectable para poder
+  simular el fallo en los tests.
+- **Asientos por moneda:** cada transferencia genera cuatro asientos con cuentas
+  puente `FX_CLEARING_<moneda>`, de modo que la suma de débitos menos créditos
+  es cero en cada moneda por separado (SPEC-MCP R4). Si los asientos no suman
+  cero, la operación no se aplica.
 
-### Concurrencia (R5, R7)
+### Concurrencia (SPEC-TRANSFER R5, R7)
 
-- **Bloqueo pesimista** a nivel de fila sobre la billetera de origen
-  (`SELECT … FOR UPDATE`) dentro de la transacción, para evitar que dos
-  transferencias simultáneas gasten el mismo saldo (condición de carrera que
-  llevaría a saldo negativo).
-- **Descartado**: bloqueo optimista con número de versión. Justificación: bajo
-  alta contención sobre la misma billetera, el pesimista evita reintentos en
-  cascada y es más predecible para un invariante duro como "saldo ≥ 0".
+- Validar, debitar y acreditar ocurren en una sola operación **síncrona**, sin
+  puntos de intercalado (Node ejecuta el código en un solo hilo). Dos solicitudes
+  no pueden leer el mismo saldo a la vez, así que el saldo no puede quedar
+  negativo.
+- El bloqueo de saldo (SPEC-TRANSFER R5) no se modela como un estado visible
+  (`SPEC-MCP.md` §6). Como no existe un bloqueo persistente, "liberar el saldo
+  bloqueado" en EXPIRADA y RECHAZADA se cumple porque el saldo nunca se toca
+  antes de validar.
+- *Alternativa descartada:* bloqueo pesimista (`SELECT … FOR UPDATE`). Solo tiene
+  sentido con una base de datos compartida.
 
-### Congelado de tasa (R3, R4)
+### Congelado de tasa (SPEC-TRANSFER R3, R4)
 
-- La tasa y su marca de tiempo se guardan en la fila de la transferencia
-  (`frozenRate`, `rateFrozenAt`). Antes de liquidar se verifica
-  `now - rateFrozenAt <= 60_000 ms`; si no, EXPIRADA.
-- El monto convertido se calcula con **aritmética entera / decimal exacta**
-  (sin `float`, constitución §4).
+- `cotizar` guarda la tasa y la marca de tiempo; `crear_transferencia` la acepta
+  solo si tiene menos de 60 s. El reloj se inyecta (`now`): las reglas nunca
+  leen la hora por su cuenta.
+- La cotización es de un solo uso: al completarse la transferencia se consume.
+- Solo para pruebas, la variable `BILLETERAS_QUOTE_TTL_MS` permite acortar la
+  vigencia (nunca superar 60 s). En producción no se define.
 
 ### Representación del dinero (constitución §4, §5)
 
-- Montos como enteros en la unidad mínima. La tasa como `string` decimal; la
-  conversión usa una librería decimal o aritmética de enteros escalada, nunca
-  `float`.
+- Todo monto es un entero en la unidad mínima de la moneda. Monedas ISO 4217.
+- Las tasas son `bigint` escalados a millonésimas. El monto destino se calcula
+  con aritmética entera exacta: `monto × tasa ÷ 1 000 000`.
+- **Redondeo:** al entero más cercano. Si el resto es mayor que la mitad del
+  divisor, sube al entero siguiente; si es la mitad o menos, baja (ver
+  sección 7). Nunca se usan flotantes; el único número decimal es `tasa` en la
+  salida, solo para mostrarse.
+- Si el monto destino redondeado es menor que 1, `cotizar` responde
+  `INVALID_AMOUNT`.
+
+> **Estado del código:** hoy `reglas.ts` redondea hacia abajo (truncamiento). El
+> cambio al redondeo definido arriba está pendiente y se registra en la tarea T5.
 
 ### Ubicación del código
 
-- Nuevo ejemplo hermano `src/transfers/` (no toca credit-cards, workers, etc.).
-- Capas siguiendo el patrón del proyecto: `routes` → `service` → `repository`,
-  con `schemas` (validación) y `types`.
+- `billeteras-mcp/src/reglas.ts`: reglas puras (no conocen MCP, stdio ni zod).
+- `billeteras-mcp/src/datos.ts`: billeteras semilla y tabla de tasas.
+- `billeteras-mcp/src/index.ts`: servidor MCP; solo traduce entre MCP y las
+  reglas. Los logs van por `console.error`, nunca `console.log` (stdout es el
+  canal del protocolo).
+- `billeteras-mcp/tests/`: tests de reglas, de servidor y de escenarios.
 
 ### Dependencias
 
-- Reutiliza `express`, `pg` y `zod` ya presentes. **No** se agregan dependencias
-  nuevas (constitución §1). Para aritmética decimal exacta se evalúa primero
-  resolverlo con enteros escalados antes de proponer cualquier librería (lo que
-  requeriría aprobación).
+- Usa las ya declaradas en `billeteras-mcp/package.json`:
+  `@modelcontextprotocol/server` 2.4.0 y `zod` 4.6.7; de desarrollo
+  `typescript` 7.0.2, `tsx` 4.23.15 y `@types/node` 20.19.43. **No** se agregan
+  dependencias nuevas (constitución, stack permitido).
 
 ## 6. Estrategia de pruebas
 
-- Pruebas de integración con PostgreSQL de pruebas (patrón de
-  `src/credit-cards/test/`).
-- Un test por cada regla R1–R9, más uno de **concurrencia** (dos transferencias
-  en paralelo sobre la misma billetera no deben producir saldo negativo).
-- R10 (idempotencia): un test para el reintento con el mismo identificador y otro para el mismo identificador con datos distintos.
+- Runner nativo de Node (`node:test`) sin framework adicional. Comandos desde
+  `billeteras-mcp/`: `npm test`, `npm run typecheck` y `npm run escenarios`.
+- `tests/reglas.test.ts`: reglas puras con reloj inyectado. Un test por cada
+  regla SPEC-MCP R1–R5 más validaciones (misma billetera, billetera inexistente,
+  moneda distinta, monto inválido).
+- `tests/servidor.test.ts` y `tests/escenarios.test.ts`: levantan el servidor real
+  por stdio y verifican las primitivas y los 5 escenarios de aceptación.
+- R10 (idempotencia): un test para el reintento con el mismo identificador y otro
+  para el mismo identificador con datos distintos.
+- No se requiere un test de concurrencia con base de datos: la operación es
+  síncrona (ver "Concurrencia").
+- Tests primero: ninguna tarea se implementa sin un test que falle antes
+  (constitución).
 
 ## 7. Decisiones de reglas resueltas (Clarify cerrado)
 
@@ -188,3 +238,18 @@ Estas decisiones de la SPEC ya están confirmadas:
 - Fuente de la tasa: tablas internas. Monto convertido: entero redondeado al
   más cercano (mayor que 0,5 sube; 0,5 o menor baja).
 - Asientos contables: solo COMPLETADA genera asientos; RECHAZADA y EXPIRADA no.
+
+## 8. Trazabilidad SPEC-TRANSFER → implementación
+
+| Regla (SPEC-TRANSFER) | Dónde se implementa | Código de error / resultado |
+|-----------------------|---------------------|-----------------------------|
+| R1 solicitud con origen, destino y monto | Entradas de `cotizar` y `crear_transferencia` (zod) | Error de validación del SDK |
+| R2 monto > 0 | `quote` en `reglas.ts` | `INVALID_AMOUNT` |
+| R3 congelar tasa | `cotizar` | `cotizacionId`, `tasa` |
+| R4 vigencia de 60 s | `transfer` en `reglas.ts` | `QUOTE_EXPIRED` |
+| R5 bloquear saldo | Operación síncrona (sin estado visible) | — |
+| R6 saldo insuficiente | `transfer` en `reglas.ts` | `INSUFFICIENT_FUNDS` |
+| R7 saldo nunca negativo | `transfer` en `reglas.ts` | `INSUFFICIENT_FUNDS` |
+| R8 débito y crédito atómicos | `transfer` en `reglas.ts` (restauración) | `TRANSFER_FAILED` |
+| R9 asientos que suman cero | `transfer` en `reglas.ts` (cuentas `FX_CLEARING`) | `asientos` en la salida |
+| R10 idempotencia | `transfer` en `reglas.ts` (`idempotencyKey`) | Mismo resultado / `IDEMPOTENCY_KEY_REUSED` |
