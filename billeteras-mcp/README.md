@@ -89,7 +89,7 @@ Kiro: puedes registrar el servidor en la configuración MCP del workspace
 proyecto no incluye ese archivo ni ningún otro de configuración de host; crea el
 que necesites.
 
-La sesión con un agente real queda pendiente: ver `evidencia/PENDIENTE-sesion-agente.md`.
+La sesión con un agente real (Kiro) está registrada en `evidencia/PENDIENTE-sesion-agente.md`.
 
 ## Reglas y errores
 

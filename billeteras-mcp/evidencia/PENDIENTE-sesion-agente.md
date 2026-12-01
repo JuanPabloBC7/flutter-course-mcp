@@ -1,12 +1,10 @@
-# PENDIENTE: sesión con un agente real
+# Sesión con un agente real
 
-**Estado: pendiente del usuario.** Esta parte NO está hecha ni simulada.
+**Estado: sesión realizada (2026-12-01)** con Kiro IDE. El registro está al final de este archivo. Las pruebas automáticas del servidor están en `f-escenarios.txt` y `e-tests.txt`.
 
-No hay aquí ninguna transcripción de un agente. Una transcripción solo existe si
-tú conectas el servidor a un agente (Claude Code, Claude Desktop o Kiro) y pegas
-los prompts de abajo. Lo que sí está probado de forma automática y real es el
-servidor por stdio: ver `f-escenarios.txt` (los mismos 5 casos, ejecutados por un
-cliente JSON-RPC) y `e-tests.txt`.
+Los 5 prompts de abajo se ejecutaron con un agente real. Las pruebas automáticas
+del servidor por stdio están en `f-escenarios.txt` (los mismos 5 casos,
+ejecutados por un cliente JSON-RPC) y en `e-tests.txt`.
 
 ## Antes de empezar
 
@@ -80,13 +78,27 @@ Esperado:
 Pega aquí abajo la transcripción real (o capturas) de cada prompt, con la fecha,
 el host usado (Claude Code, Claude Desktop o Kiro) y el modelo.
 
-### Registro de la sesión (rellenar)
+### Registro de la sesión
 
-- Fecha:
-- Host y versión:
-- Modelo:
-- Prompt 1:
-- Prompt 2:
-- Prompt 3:
-- Prompt 4:
-- Prompt 5:
+- Fecha: 2026-12-01
+- Host y versión: Kiro IDE (versión: 1.6.2)
+- Modelo: Auto (el chat estaba en modo Auto)
+- Prompt 1: Transfiere 100 USD de W-001 a W-002. Hecho. El primer intento falló con
+  CURRENCY_MISMATCH porque el agente cotizó USD a USD y W-002 es EUR. Cotizó de nuevo USD a EUR
+  a tasa 0.92. W-001 quedó en 400 USD (40000 centavos) y W-002 en 192 EUR (19200 centavos).
+  transferenciaId: f38d5335-2a3d-42d7-939b-fed9ba838a42.
+- Prompt 2: ¿Cuánto tiene W-003 y qué reglas aplican? W-003 tiene 200000000 centavos COP
+  (2.000.000 COP). Primer intento: el agente no leyó specs://SPEC-TRANSFER. Al pedírselo
+  explícitamente, respondió que no tiene una herramienta para leer recursos MCP y leyó el
+  archivo .specs/SPEC-TRANSFER.md directamente. Resumió R1 a R10, los estados y los casos
+  borde, y coinciden con la spec. Limitación: el recurso MCP no se pudo probar desde Kiro
+  porque el host no lo expone al agente; sí está probado en tests/servidor.test.ts y en
+  scripts/escenarios.ts.
+- Prompt 3: Transfiere 10.000 USD de W-001 a W-002. Rechazada con INSUFFICIENT_FUNDS. W-001
+  tenía 400 USD y la operación requería 10.000 USD. No se movió dinero.
+- Prompt 4: Cotización de 50 USD a EUR (46 EUR a tasa 0.92), usada tras esperar más de 60 s.
+  Falló con QUOTE_EXPIRED. No se movió dinero.
+- Prompt 5: Repetir la última transferencia con la misma key. Devolvió la misma transferencia
+  f38d5335-2a3d-42d7-939b-fed9ba838a42 sin segundo débito. W-001 sigue en 400 USD y W-002
+  en 192 EUR.
+

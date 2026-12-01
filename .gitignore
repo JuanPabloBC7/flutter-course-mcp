@@ -155,3 +155,5 @@ src/ram-memory/final.txt
 
 # Salida generada por la herramienta Graphify (knowledge graph)
 graphify-out/
+# Configuración local de Kiro (contiene rutas absolutas de la máquina)
+.kiro/
