@@ -63,3 +63,6 @@ echo "escrito $OUT/f-escenarios.txt"
 # (g) typecheck y build
 { echo '$ npm run typecheck'; npm run typecheck 2>&1; echo "--- codigo de salida: $? ---"; echo; echo '$ npm run build'; npm run build 2>&1; echo "--- codigo de salida: $? ---"; } > "$OUT/g-typecheck-y-build.txt" 2>&1
 echo "escrito $OUT/g-typecheck-y-build.txt"
+# (h) cobertura de tests (la constitucion exige >= 80 % en los archivos tocados)
+{ echo '$ node --import tsx --test --experimental-test-coverage tests/*.test.ts'; node --import tsx --test --experimental-test-coverage tests/*.test.ts 2>&1; echo "--- codigo de salida: $? ---"; } > "$OUT/h-cobertura.txt" 2>&1
+echo "escrito $OUT/h-cobertura.txt"
