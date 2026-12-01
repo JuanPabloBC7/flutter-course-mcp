@@ -1,96 +1,100 @@
 # TASKS-TRANSFER.md — Tareas atómicas del motor de transferencias
 
 > Deriva de `SPEC-TRANSFER.md` y `PLAN-TRANSFER.md`. Regla de oro: una tarea =
-> un prompt = un PR pequeño. Tests primero (constitución §1).
+> un prompt = un PR pequeño. Tests primero (constitución). Las reglas se citan
+> como R1–R10 de `SPEC-TRANSFER.md`. Si al implementar surge una regla nueva, se
+> actualizan primero la SPEC y el PLAN.
+>
+> Todo el código vive en `billeteras-mcp/`. Los comandos se ejecutan desde esa
+> carpeta: `npm test`, `npm run typecheck` y `npm run escenarios`.
 
-## T1 · Tests de aceptación — cubre R1–R9
+## T1 · Tests de aceptación — cubre R1–R10
 
-**Archivo:** `src/transfers/test/transfers.test.ts`
+**Archivos:** `tests/reglas.test.ts`, `tests/servidor.test.ts`, `tests/escenarios.test.ts`
 
-- [ ] Monto <= 0 → 400 `VALIDATION_ERROR` (R2)
-- [ ] Transferencia válida entre monedas → 201, débito + crédito convertido (R3, R8)
-- [ ] Saldo insuficiente → 422 `INSUFFICIENT_FUNDS`, saldo intacto (R6, R7)
-- [ ] Tasa expirada (>60 s) → 409 `RATE_EXPIRED`, sin movimientos (R4)
-- [x] Asientos contables de una transferencia completada suman cero (R9)
+- [x] Monto no entero o menor o igual a cero → `INVALID_AMOUNT`, sin cambiar saldos (R2)
+- [x] Transferencia válida entre monedas → débito en origen y crédito convertido en destino (R3, R8)
+- [x] Saldo insuficiente → `INSUFFICIENT_FUNDS`, saldos intactos (R6, R7)
+- [x] Cotización de 60 s o más → `QUOTE_EXPIRED`, sin movimientos (R4)
+- [x] Asientos de una transferencia completada suman cero en cada moneda (R9)
+- [x] Reintento con la misma `idempotencyKey` → mismo resultado, un solo débito (R10)
+- [x] Dos billeteras distintas de la misma moneda → tasa 1:1 (R3, R8)
 
 **Depende de:** —
-**Terminada si:** los 5 tests existen y **fallan por la razón correcta** (aún no
-hay implementación).
+**Terminada si:** los tests existen y pasan con `npm test`. La evidencia de los
+tests fallando antes de la implementación está en
+`billeteras-mcp/evidencia/e0-tests-primero-fallando.txt`.
 
 ---
 
-## T2 · Creación, tasa y liquidación base — cubre R1, R2, R3, R4, R8
+## T2 · Entradas, cotización y liquidación base — cubre R1, R2, R3, R4, R8
 
-**Archivo:** `src/transfers/` (routes, service, repository, schemas, types)
+**Archivos:** `src/index.ts` (tools y zod), `src/reglas.ts` (`quote`, `transfer`)
 
-- [ ] Validar cuerpo con zod (billeteras, monto entero > 0, moneda ISO 4217)
-- [ ] Crear transferencia (CREATED) y congelar tasa con `rateFrozenAt` (RATE_FROZEN)
-- [ ] Verificar vigencia de 60 s; si expiró → EXPIRED + 409
-- [ ] Liquidar débito + crédito convertido dentro de una transacción ACID
-      (`withTransaction`)
+- [x] Validar las entradas de las tools con zod (monedas ISO 4217, `idempotencyKey` uuid); un argumento con tipo equivocado se rechaza antes de las reglas (R1)
+- [x] `cotizar` congela la tasa y devuelve `cotizacionId`, `tasa`, `montoDestino` y `expiraEn` sin mover dinero (R3)
+- [x] Vigencia de 60 s con reloj inyectado; una cotización se consume al completar la transferencia (R4)
+- [x] `crear_transferencia` debita el origen y acredita el monto convertido en el destino (R8)
 
 **Depende de:** T1
-**Terminada si:** los tests de R1, R2, R3, R4 y R8 (camino feliz + expiración)
-en verde.
+**Terminada si:** los tests de R1, R2, R3, R4 y R8 (camino feliz y expiración) están en verde.
 
 ---
 
-## T3 · Bloqueo de saldo y concurrencia — cubre R5, R6, R7
+## T3 · Saldo y validaciones de billeteras — cubre R5, R6, R7
 
-**Archivo:** `src/transfers/repository.ts`, `src/transfers/service.ts`
+**Archivos:** `src/reglas.ts` (`transfer`)
 
-- [ ] Bloquear saldo de origen con `SELECT … FOR UPDATE` (bloqueo pesimista)
-- [ ] Saldo insuficiente → estado REJECTED + 422 (R6)
-- [x] Garantizar saldo nunca negativo, incluido saldo == monto exacto (R7)
-- [ ] Test de concurrencia: 2 transferencias en paralelo sobre la misma
-      billetera no dejan saldo negativo
+- [x] Validar saldo, débito y crédito en una sola operación síncrona, sin puntos de intercalado (R5)
+- [x] Saldo insuficiente → `INSUFFICIENT_FUNDS` con el mensaje "Saldo disponible: X; monto requerido: Y" (R6)
+- [x] Saldo nunca negativo, incluido saldo igual al monto exacto (R7)
+- [x] Billetera inexistente → `WALLET_NOT_FOUND`; mismo id → `SAME_WALLET`; moneda distinta a la cotización → `CURRENCY_MISMATCH`
 
 **Depende de:** T2
-**Terminada si:** los tests de R5, R6, R7 y el de concurrencia en verde.
+**Terminada si:** los tests de R5, R6 y R7 y los de validaciones de billeteras están en verde.
 
 ---
 
-## T4 · Partida doble y robustez — cubre R9 + aclaraciones
+## T4 · Partida doble y atomicidad — cubre R8, R9
 
-**Archivo:** `src/transfers/repository.ts` (asientos), `src/transfers/service.ts`
+**Archivos:** `src/reglas.ts` (`transfer`)
 
-- [x] Generar asientos `LedgerEntry` (DEBIT/CREDIT) que sumen cero (R9)
-- [x] Rollback total si el crédito falla tras el débito (atomicidad, R8)
-- [ ] Liberar el saldo bloqueado al pasar a EXPIRED o REJECTED
-- [ ] Actualizar SPEC/PLAN si al implementar surge una regla nueva
+- [x] Generar asientos DEBIT/CREDIT con cuentas `FX_CLEARING_<moneda>` que sumen cero en cada moneda (R9)
+- [x] Si el crédito falla tras el débito, restaurar ambos saldos y no registrar asientos (R8)
+- [x] Tras un fallo se puede reintentar con la misma `idempotencyKey` y la misma cotización (R8, R10)
 
 **Depende de:** T3
-**Terminada si:** suite completa en verde y los asientos cuadran en cero.
+**Terminada si:** la suite completa está en verde y los asientos cuadran en cero.
 
 ---
 
 ## T5 · Idempotencia y redondeo — cubre R10 y la regla de redondeo de R8
 
-**Archivo:** `billeteras-mcp/src/reglas.ts`, `billeteras-mcp/tests/reglas.test.ts`
+**Archivos:** `src/reglas.ts`, `tests/reglas.test.ts`
 
 - [x] Mismo identificador y mismos datos devuelve el resultado original sin mover dinero otra vez (R10)
-- [x] Mismo identificador con datos distintos se rechaza (R10)
-- [x] Redondear el monto convertido al entero más cercano: mayor que 0,5 sube; 0,5 o menor baja (R8)
+- [x] Mismo identificador con datos distintos se rechaza con `IDEMPOTENCY_KEY_REUSED` (R10)
+- [x] Redondear el monto convertido al entero más cercano: mayor que 0,5 sube; 0,5 o menos baja (R8)
 
 **Depende de:** T4
-**Terminada si:** los tests de R10 y de redondeo en verde.
+**Terminada si:** los tests de R10 y de redondeo están en verde.
 
 ---
 
 ## Matriz de trazabilidad
 
-| Regla | Tareas      |
-|-------|-------------|
-| R1    | T1, T2      |
-| R2    | T1, T2      |
-| R3    | T1, T2      |
-| R4    | T1, T2      |
-| R5    | T1, T3      |
-| R6    | T1, T3      |
-| R7    | T1, T3      |
-| R8    | T1, T2, T4, T5 |
-| R9    | T1, T4      |
-| R10   | T5          |
+| Regla | Tareas          |
+|-------|-----------------|
+| R1    | T1, T2          |
+| R2    | T1, T2          |
+| R3    | T1, T2          |
+| R4    | T1, T2          |
+| R5    | T3              |
+| R6    | T1, T3          |
+| R7    | T1, T3          |
+| R8    | T1, T2, T4, T5  |
+| R9    | T1, T4          |
+| R10   | T1, T5          |
 
 Ninguna regla queda huérfana.
 
