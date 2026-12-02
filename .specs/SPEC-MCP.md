@@ -114,6 +114,7 @@ SDK los informa como resultado con `isError` y el texto "Input validation error"
 | --- | --- | --- |
 | `INSUFFICIENT_FUNDS` | El saldo de origen es menor que el monto (R1). Muestra "Saldo disponible: X; monto requerido: Y". | Reducir el monto o elegir otra billetera de origen. No reintentar igual. |
 | `REQUIRES_SUPERVISION` | El monto equivale a más de 5 000 USD (R6). | Escalar a supervisión humana. No reintentar ni dividir el monto. |
+| `QUOTE_UNAVAILABLE` | El servicio de cotización no está disponible. Solo ocurre en pruebas, con el fallo simulado. | Reintentar una vez; si falla otra vez, detenerse y escalar a un humano. No inventar una tasa. |
 | `QUOTE_EXPIRED` | La cotización no existe, ya se usó o tiene 60 s o más (R2). | Llamar a `cotizar` otra vez y usar el nuevo `cotizacionId`. |
 | `SAME_WALLET` | Origen y destino son la misma billetera. | Elegir una billetera destino distinta. |
 | `WALLET_NOT_FOUND` | Alguna billetera no existe. Incluye los ids válidos. | Usar uno de los ids listados. |
@@ -182,6 +183,12 @@ Otras decisiones:
   probar el escenario 4 sin esperar, el servidor acepta la variable de entorno
   `BILLETERAS_QUOTE_TTL_MS`, solo para acortar la vigencia (nunca para superar
   60 s). Es un mecanismo de pruebas; en producción no se define.
+- **Fallo simulado de `cotizar` en pruebas.** Para probar el escalamiento E2 del
+  agente (`AGENT-OPERADOR.md`), el servidor acepta la variable de entorno
+  `BILLETERAS_QUOTE_FAILURES` (entero de 0 a 10). Las primeras N llamadas a
+  `cotizar` responden `QUOTE_UNAVAILABLE`, sin mover dinero ni guardar cotización;
+  después funciona con normalidad. Es un mecanismo de pruebas; en producción no se
+  define.
 - **Cuentas puente.** `FX_CLEARING_USD`, `FX_CLEARING_EUR` y `FX_CLEARING_COP`
   son cuentas contables, no billeteras: no se pueden consultar ni usar como
   origen o destino.

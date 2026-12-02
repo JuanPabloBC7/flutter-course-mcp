@@ -36,13 +36,29 @@ function readQuoteTtlMs(): number | undefined {
   return value;
 }
 
+// Solo para pruebas: hace que las primeras N llamadas a cotizar fallen con QUOTE_UNAVAILABLE.
+// En produccion no se define y cotizar nunca falla por esta via.
+function readQuoteFailures(): number | undefined {
+  const raw = process.env['BILLETERAS_QUOTE_FAILURES'];
+  if (raw === undefined || raw === '') {
+    return undefined;
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 0 || value > 10) {
+    throw new Error('BILLETERAS_QUOTE_FAILURES debe ser un entero entre 0 y 10');
+  }
+  console.error(`[billeteras-mcp] AVISO: las primeras ${value} cotizaciones fallarán (solo pruebas)`);
+  return value;
+}
 // El estado vive en el servidor (no en la conexion): todas las conexiones comparten el motor.
 const quoteTtlMs = readQuoteTtlMs();
+const quoteFailures = readQuoteFailures();
 const engine = createEngine({
   wallets: createSeedWallets(),
   rates: RATES_MICROS,
   now: () => Date.now(),
   ...(quoteTtlMs === undefined ? {} : { quoteTtlMs }),
+  ...(quoteFailures === undefined ? {} : { quoteFailures }),
 });
 
 // Resultado de herramienta exitoso: texto JSON compacto (y estructurado si se pide).

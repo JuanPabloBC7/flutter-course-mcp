@@ -136,6 +136,7 @@ sección 4.
 | `SAME_WALLET` | Origen y destino son la misma billetera | — |
 | `QUOTE_EXPIRED` | La cotización no existe, ya se usó o tiene 60 s o más | EXPIRADA (R4) |
 | `REQUIRES_SUPERVISION` | El monto equivale a más de 5 000 USD | SPEC-MCP R6 (E1 del agente) |
+| `QUOTE_UNAVAILABLE` | Caída simulada de `cotizar` (solo pruebas) | E2 del agente |
 | `CURRENCY_MISMATCH` | La moneda de una billetera no coincide con la cotización | — |
 | `INSUFFICIENT_FUNDS` | Saldo de origen menor que el monto | RECHAZADA (R6, R7) |
 | `IDEMPOTENCY_KEY_REUSED` | Misma llave con datos distintos | R10 |
@@ -182,6 +183,9 @@ En todos estos errores no cambia ningún saldo y no se genera ningún asiento.
 - La cotización es de un solo uso: al completarse la transferencia se consume.
 - Solo para pruebas, la variable `BILLETERAS_QUOTE_TTL_MS` permite acortar la
   vigencia (nunca superar 60 s). En producción no se define.
+- Solo para pruebas, la variable `BILLETERAS_QUOTE_FAILURES` hace que las primeras
+  N llamadas a `cotizar` fallen con `QUOTE_UNAVAILABLE`. Sirve para probar el
+  escalamiento E2 del agente. En producción no se define.
 
 ### Representación del dinero (constitución §4, §5)
 

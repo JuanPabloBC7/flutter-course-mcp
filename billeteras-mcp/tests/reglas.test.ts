@@ -123,6 +123,43 @@ describe('cotizar', () => {
   });
 });
 
+describe('fallo simulado de cotizar (solo pruebas)', () => {
+  function engineWithFailures(quoteFailures: number): Engine {
+    return createEngine({
+      wallets: createSeedWallets(),
+      rates: RATES_MICROS,
+      now: () => 1_000_000,
+      quoteFailures,
+    });
+  }
+  const input = { origin: 'USD', destination: 'EUR', amount: 10_000 } as const;
+  it('las primeras N cotizaciones fallan con QUOTE_UNAVAILABLE y luego funciona', () => {
+    const engine = engineWithFailures(2);
+    assert.equal(unwrapError(engine.quote(input)).code, 'QUOTE_UNAVAILABLE');
+    assert.equal(unwrapError(engine.quote(input)).code, 'QUOTE_UNAVAILABLE');
+    assert.equal(engine.quote(input).ok, true);
+  });
+  it('el error sugiere reintentar o escalar y no mueve dinero', () => {
+    const wallets = createSeedWallets();
+    const engine = createEngine({ wallets, rates: RATES_MICROS, now: () => 1_000_000, quoteFailures: 1 });
+    const before = balances(wallets);
+    const error = unwrapError(engine.quote(input));
+    assert.ok(error.suggestion.length > 0);
+    assert.deepEqual(balances(wallets), before);
+    assert.equal(engine.journal().length, 0);
+  });
+  it('sin configurar no falla nunca', () => {
+    const h = makeHarness();
+    for (let i = 0; i < 5; i += 1) {
+      assert.equal(h.engine.quote(input).ok, true);
+    }
+  });
+  for (const value of [-1, 1.5, Number.NaN]) {
+    it(`rechaza una configuracion invalida (${String(value)})`, () => {
+      assert.throws(() => engineWithFailures(value), /quoteFailures/);
+    });
+  }
+});
 describe('R1 saldo nunca negativo', () => {
   it('rechaza con INSUFFICIENT_FUNDS y el mensaje exacto sin cambiar saldos', () => {
     const h = makeHarness();

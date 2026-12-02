@@ -11,6 +11,26 @@ interface ToolInfo {
   outputSchema?: { required?: string[] };
 }
 
+describe('fallo simulado de cotizar por variable de entorno', () => {
+  let failing: StdioClient;
+  before(async () => {
+    failing = await startClient({ entry: 'src', env: { BILLETERAS_QUOTE_FAILURES: '2' } });
+  });
+  after(async () => {
+    await failing.close();
+  });
+  it('cotizar falla dos veces con QUOTE_UNAVAILABLE y a la tercera funciona', async () => {
+    const args = { origen: 'USD', destino: 'EUR', monto: 10_000 };
+    const first = await failing.callTool('cotizar', args);
+    const second = await failing.callTool('cotizar', args);
+    const third = await failing.callTool('cotizar', args);
+    assert.equal(first.isError, true);
+    assert.ok(first.text.startsWith('QUOTE_UNAVAILABLE:'));
+    assert.equal(second.isError, true);
+    assert.ok(second.text.startsWith('QUOTE_UNAVAILABLE:'));
+    assert.equal(third.isError, false, third.text);
+  });
+});
 describe('contrato MCP del servidor', () => {
   let client: StdioClient;
 

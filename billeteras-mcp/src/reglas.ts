@@ -36,6 +36,7 @@ export type ErrorCode =
   | 'INSUFFICIENT_FUNDS'
   | 'REQUIRES_SUPERVISION'
   | 'QUOTE_EXPIRED'
+  | 'QUOTE_UNAVAILABLE'
   | 'SAME_WALLET'
   | 'WALLET_NOT_FOUND'
   | 'CURRENCY_MISMATCH'
@@ -92,6 +93,8 @@ export interface EngineOptions {
   now: () => number;
   newId?: () => string;
   quoteTtlMs?: number;
+  // Solo pruebas: las primeras N llamadas a quote() fallan con QUOTE_UNAVAILABLE (simula una caida).
+  quoteFailures?: number;
   // Paso de credito inyectable. Los tests lo usan para simular un fallo (R3).
   creditWallet?: (wallet: Wallet, amount: number) => void;
 }
@@ -179,6 +182,11 @@ export function createEngine(options: EngineOptions): Engine {
     throw new Error(`quoteTtlMs debe ser un entero entre 1 y ${MAX_QUOTE_TTL_MS}`);
   }
 
+  // Fallos simulados de cotizacion: solo pruebas; por defecto 0 (nunca falla).
+  let quoteFailuresLeft = options.quoteFailures ?? 0;
+  if (!Number.isSafeInteger(quoteFailuresLeft) || quoteFailuresLeft < 0) {
+    throw new Error('quoteFailures debe ser un entero mayor o igual a 0');
+  }
   const quotes = new Map<string, StoredQuote>();
   const transfersByKey = new Map<string, StoredTransfer>();
   const entriesLog: JournalEntry[] = [];
@@ -213,6 +221,15 @@ export function createEngine(options: EngineOptions): Engine {
     },
 
     quote(input: QuoteInput): Result<QuoteView> {
+      // Caida simulada del servicio de cotizacion: se evalua antes de cualquier validacion.
+      if (quoteFailuresLeft > 0) {
+        quoteFailuresLeft -= 1;
+        return fail(
+          'QUOTE_UNAVAILABLE',
+          'El servicio de cotización no está disponible.',
+          'Reintenta una vez; si vuelve a fallar, detente y escala a un humano. No inventes una tasa.',
+        );
+      }
       if (!isValidAmount(input.amount)) {
         return fail(
           'INVALID_AMOUNT',

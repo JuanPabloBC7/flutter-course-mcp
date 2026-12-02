@@ -102,7 +102,7 @@ La sesión con un agente real (Kiro) está registrada en `evidencia/sesion-agent
 | R5 | Idempotencia por `idempotencyKey` | `IDEMPOTENCY_KEY_REUSED` |
 | R6 | Tope de supervisión: más de 5 000 USD equivalentes | `REQUIRES_SUPERVISION` |
 
-Otros códigos: `SAME_WALLET`, `WALLET_NOT_FOUND`, `CURRENCY_MISMATCH`, `INVALID_AMOUNT`.
+Otros códigos: `SAME_WALLET`, `WALLET_NOT_FOUND`, `CURRENCY_MISMATCH`, `INVALID_AMOUNT` y `QUOTE_UNAVAILABLE` (solo con el fallo simulado de pruebas).
 Los errores de negocio llegan como resultado con `isError: true`, nunca como
 excepción. El dinero son enteros en unidad mínima; el monto destino se redondea
 al entero más cercano (mayor que 0,5 sube; 0,5 o menos baja) con aritmética `BigInt`.
@@ -111,6 +111,10 @@ al entero más cercano (mayor que 0,5 sube; 0,5 o menos baja) con aritmética `B
 
 `BILLETERAS_QUOTE_TTL_MS` acorta la vigencia de las cotizaciones (entero de 1 a 60000).
 Sirve para simular una cotización vieja sin esperar. No la definas en uso normal.
+
+`BILLETERAS_QUOTE_FAILURES` hace que las primeras N llamadas a `cotizar` (entero de 0 a 10)
+fallen con `QUOTE_UNAVAILABLE`. Sirve para probar que el agente se detiene tras dos fallos (E2).
+No la definas en uso normal.
 
 ## Importante: stdout
 

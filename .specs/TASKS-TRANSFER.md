@@ -95,6 +95,19 @@ tests fallando antes de la implementación está en
 
 ---
 
+## T7 · Fallo simulado de `cotizar` (solo pruebas) — apoya E2 de `AGENT-OPERADOR.md`
+
+**Archivos:** `src/reglas.ts`, `src/index.ts`, `tests/reglas.test.ts`, `tests/servidor.test.ts`
+
+- [x] Con `BILLETERAS_QUOTE_FAILURES=N`, las primeras N llamadas a `cotizar` responden `QUOTE_UNAVAILABLE` sin mover dinero y después funciona
+- [x] Sin la variable, `cotizar` nunca falla por esta vía; un valor inválido se rechaza
+- [x] Prueba contra el servidor real por stdio con la variable de entorno
+
+**Depende de:** T6
+**Terminada si:** los tests del fallo simulado están en verde.
+
+---
+
 ## Matriz de trazabilidad
 
 | Regla | Tareas          |
