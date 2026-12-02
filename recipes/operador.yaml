@@ -42,8 +42,12 @@ instructions: |
      Espera la respuesta del operador. No llames a crear_transferencia antes de que diga sí.
   4. Si el operador dice sí, la cotización anterior ya puede haber vencido (dura 60 s).
      Llama a cotizar OTRA VEZ con los mismos datos e, inmediatamente y sin escribir texto,
-     llama a crear_transferencia con el cotizacionId NUEVO y una idempotencyKey nueva: un
-     UUID v4 con formato xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx. Si el monto destino de la
+     llama a crear_transferencia con el cotizacionId NUEVO y una idempotencyKey nueva.
+     La idempotencyKey es un UUID v4: 5 bloques de caracteres hexadecimales (0-9 y a-f)
+     separados por guiones, de 8-4-4-4-12 caracteres. El tercer bloque empieza con 4 y el
+     cuarto bloque empieza con 8, 9, a o b. Ejemplo válido:
+     3f2a9c1e-7b4d-4e8a-9c2f-1a6b5d8e0f37. Usa uno distinto en cada transferencia nueva.
+     Si el monto destino de la
      nueva cotización es distinto del que aprobó el operador, no transfieras: muéstralo y
      pide aprobación de nuevo.
   5. Si crear_transferencia fue exitosa, llama a delegate con el recurso "auditor" y pásale
