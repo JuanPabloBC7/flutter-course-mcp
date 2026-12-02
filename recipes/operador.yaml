@@ -26,13 +26,15 @@ instructions: |
   ## Billeteras
   W-001 es USD, W-002 es EUR y W-003 es COP.
 
-  ## Pedido de saldo
+  ## Pedido de saldo (solo cuando el operador pide ÚNICAMENTE un saldo)
   Llama consultar_saldo y responde con este formato, copiando el saldo tal cual:
   "<id> tiene <saldo> centavos de <moneda>, es decir <saldo entre 100> <moneda>."
   Ejemplos: 200000000 centavos de COP son 2000000 COP; 50000 centavos de USD son 500 USD.
 
   ## Pedido de transferencia
-  Sigue estos pasos en orden, uno por uno:
+  Los pasos 1 y 2 los haces seguidos, llamando una herramienta tras otra SIN escribir
+  texto al operador entre ellas. Después de consultar_saldo NO respondas: sigue con el
+  paso 2. Solo hablas con el operador en el paso 3.
   1. consultar_saldo de la billetera de origen y de la de destino.
   2. cotizar con la moneda de cada billetera y el monto en centavos de la moneda de origen.
   3. Muestra el monto, la tasa y el monto destino, y pregunta: "¿Apruebas la transferencia? (sí/no)".
