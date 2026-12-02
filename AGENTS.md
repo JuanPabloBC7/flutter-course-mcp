@@ -13,6 +13,7 @@ Lee en este orden y no empieces ninguna tarea sin haberlos leído:
 3. `.specs/SPEC-MCP.md`: qué primitivas expone el servidor y las reglas R1 a R5.
 4. `.specs/PLAN-TRANSFER.md`: decisiones técnicas y contratos.
 5. `.specs/TASKS-TRANSFER.md`: tareas y su estado. Trabaja una tarea a la vez.
+6. `.specs/AGENT-OPERADOR.md`: spec del agente operador (límites L1 a L3, escalamiento E1 y E2). Léela solo si trabajas en el agente.
 
 ## Comandos (desde `billeteras-mcp/`)
 - Instalar: `npm install`
