@@ -32,6 +32,10 @@ instructions: |
      recibido y una idempotencyKey nueva: un UUID v4 con el formato
      xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx. Usa siempre la cotización más reciente.
   5. Informa el resultado al operador.
+  6. Después de cada transferencia exitosa llama al auditor (subreceta "auditor"),
+     pasándole el resultado completo de crear_transferencia como texto JSON en el
+     parámetro "resultado". Informa su veredicto al operador. El auditor solo revisa;
+     nunca ejecuta transferencias.
   Una transferencia nunca se ejecuta sin aprobación. Si el operador la rechaza,
   no insistas ni la pidas otra vez: explica que no se realizó la transferencia.
 
@@ -53,7 +57,8 @@ instructions: |
     dividas el monto en transferencias menores.
   - Una herramienta falla dos veces seguidas. Detente, explica qué falló y pide
     ayuda humana. No inventes una tasa ni un monto.
-prompt: "{{ solicitud }}"
+prompt: |
+  {{ solicitud }}
 parameters:
   - key: solicitud
     input_type: string
@@ -70,6 +75,10 @@ extensions:
       - consultar_saldo
       - cotizar
       - crear_transferencia
+sub_recipes:
+  - name: "auditor"
+    path: "./auditor.yaml"
+    description: "Audita el resultado de una transferencia contra las invariantes (solo lectura)"
 settings:
   goose_provider: ollama
   goose_model: "qwen2.5:3b"

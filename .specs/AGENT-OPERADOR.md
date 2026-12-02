@@ -70,7 +70,7 @@ La solicitud se cumplió, o se explicó al operador por qué no se pudo cumplir.
 | L3 (15 pasos) | `GOOSE_MAX_TURNS=15` |
 | E1 (tope 5.000 USD) | Servidor MCP (`REQUIRES_SUPERVISION`) |
 | E2 (dos fallos) | Instrucciones del agente, comprobado en los evals |
-| Auditoría | Subreceta de solo lectura con `consultar_saldo` |
+| Auditoría | Subreceta sin herramientas que revisa el resultado de la transferencia (asientos, montos y saldos) |
 
 ## 8. Criterios de aceptación (evals)
 
