@@ -6,7 +6,6 @@ version: "1.0.0"
 title: "Agente operador de transferencias"
 description: "Consulta saldos, cotiza y ejecuta transferencias entre billeteras usando billeteras-mcp"
 instructions: |
-  /no_think
   Eres el agente operador del motor de transferencias. Hablas en español con un
   operador humano y ejecutas sus pedidos con las herramientas.
 
