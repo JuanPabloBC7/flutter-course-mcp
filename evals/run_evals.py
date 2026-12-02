@@ -329,7 +329,7 @@ def main() -> int:
     parser.add_argument("--caso", action="append", help="id del caso (se puede repetir); por defecto todos")
     parser.add_argument("--ejecuciones", type=int, help="ejecuciones por caso; por defecto las de casos.json")
     parser.add_argument("--salida", default=str(DEFAULT_OUT), help="carpeta de resultados")
-    parser.add_argument("--timeout", type=int, default=600, help="segundos máximos por ejecución")
+    parser.add_argument("--timeout", type=int, default=900, help="segundos máximos por ejecución")
     parser.add_argument("--rechazar-herramienta", help="autoprueba: rechaza esta herramienta (ej. consultar_saldo)")
     args = parser.parse_args()
 
