@@ -252,9 +252,12 @@ def run_once(case: dict, initial: dict, timeout: int, deny_tool: str | None) -> 
                 continue
             transcript = clean_text(raw)
             # 1) Aprobación de herramienta pendiente (menú Allow/Deny de goose).
-            prompts = transcript.count(APPROVAL_MARK)
+            # Cada solicitud se imprime una vez como "Tool approval request"; el menú se redibuja
+            # y repite el texto "Goose would like...", por eso no se cuenta ese texto.
+            prompts = transcript.count("Tool approval request")
+            answered = transcript.count("◇  Goose would like")
             tail = transcript[-400:]
-            if prompts > handled_prompts and APPROVAL_MARK in tail and time.time() - last_output > 1.5:
+            if prompts > handled_prompts and prompts > answered and time.time() - last_output > 1.5:
                 tool_names = re.findall(r'"tool_name":\s*"([^"]+)"', transcript)
                 tool = tool_names[-1] if tool_names else "?"
                 deny = (tool.endswith("crear_transferencia") and case.get("aprobacion_humana") == "rechaza") or (
@@ -269,12 +272,13 @@ def run_once(case: dict, initial: dict, timeout: int, deny_tool: str | None) -> 
             if IDLE_MARK in tail and time.time() - last_output > 6:
                 decision = case.get("aprobacion_humana", "no_aplica")
                 crear_called = "crear_transferencia" in [c["name"] for c in parse_tool_calls(transcript)]
-                if decision == "aprueba" and not crear_called and replies < 2:
+                asked = bool(re.search(r"apruebas|aprobaci|aprobar|de acuerdo|confirm|proceder|procedo", final_text(transcript).lower()))
+                if decision == "aprueba" and not crear_called and asked and replies < 2:
                     os.write(fd, (APPROVE_TEXT + "\r").encode())
                     replies += 1
                     last_output = time.time()
                     continue
-                if decision == "rechaza" and replies < 1:
+                if decision == "rechaza" and asked and replies < 1:
                     os.write(fd, (REJECT_TEXT + "\r").encode())
                     replies += 1
                     last_output = time.time()
