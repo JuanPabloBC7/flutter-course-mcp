@@ -40,6 +40,8 @@ Esperado:
 
 ### 3. Saldo insuficiente
 
+> Nota: desde el tope R6, 10.000 USD devuelve `REQUIRES_SUPERVISION`. Para probar `INSUFFICIENT_FUNDS` usa `Transfiere 1.000 USD de W-001 a W-002`. El registro de más abajo es de la sesión anterior al tope.
+
 Prompt: `Transfiere 10.000 USD de W-001 a W-002`
 
 Esperado:

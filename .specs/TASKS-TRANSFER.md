@@ -81,6 +81,20 @@ tests fallando antes de la implementación está en
 
 ---
 
+## T6 · Tope de supervisión — cubre SPEC-MCP R6 (E1 de `AGENT-OPERADOR.md`)
+
+**Archivos:** `src/reglas.ts`, `tests/reglas.test.ts`, `scripts/escenarios.ts`
+
+- [x] Más de 5 000 USD equivalentes → `REQUIRES_SUPERVISION`, sin mover dinero ni consumir la cotización
+- [x] Monto igual a 5 000 USD se permite; la equivalencia usa la tabla interna de tasas (USD, EUR y COP)
+- [x] La regla se evalúa antes que el saldo (R1)
+- [x] Escenario 6 de aceptación contra el servidor real por stdio
+
+**Depende de:** T5
+**Terminada si:** los tests de R6 y el escenario 6 están en verde.
+
+---
+
 ## Matriz de trazabilidad
 
 | Regla | Tareas          |
@@ -96,7 +110,7 @@ tests fallando antes de la implementación está en
 | R9    | T1, T4          |
 | R10   | T1, T5          |
 
-Ninguna regla queda huérfana.
+Ninguna regla queda huérfana. El tope de supervisión (SPEC-MCP R6) se cubre en T6.
 
 ## Fase Clarify
 

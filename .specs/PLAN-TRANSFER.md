@@ -42,6 +42,9 @@ crear_transferencia(origenId, destinoId, cotizacionId, idempotencyKey)
 ¿monedas de las billeteras = monedas de la cotización? ──no──> CURRENCY_MISMATCH
       │ si
       v
+¿monto equivale a <= 5 000 USD? ──no──> REQUIRES_SUPERVISION       (SPEC-MCP R6, E1)
+      │ si
+      v
 ¿saldo origen >= monto? ──no──> INSUFFICIENT_FUNDS                 (estado RECHAZADA, R6, R7)
       │ si
       v
@@ -132,6 +135,7 @@ sección 4.
 | `WALLET_NOT_FOUND` | Alguna billetera no existe | — |
 | `SAME_WALLET` | Origen y destino son la misma billetera | — |
 | `QUOTE_EXPIRED` | La cotización no existe, ya se usó o tiene 60 s o más | EXPIRADA (R4) |
+| `REQUIRES_SUPERVISION` | El monto equivale a más de 5 000 USD | SPEC-MCP R6 (E1 del agente) |
 | `CURRENCY_MISMATCH` | La moneda de una billetera no coincide con la cotización | — |
 | `INSUFFICIENT_FUNDS` | Saldo de origen menor que el monto | RECHAZADA (R6, R7) |
 | `IDEMPOTENCY_KEY_REUSED` | Misma llave con datos distintos | R10 |
@@ -215,7 +219,7 @@ En todos estos errores no cambia ningún saldo y no se genera ningún asiento.
   regla SPEC-MCP R1–R5 más validaciones (misma billetera, billetera inexistente,
   moneda distinta, monto inválido).
 - `tests/servidor.test.ts` y `tests/escenarios.test.ts`: levantan el servidor real
-  por stdio y verifican las primitivas y los 5 escenarios de aceptación.
+  por stdio y verifican las primitivas y los 6 escenarios de aceptación.
 - R10 (idempotencia): un test para el reintento con el mismo identificador y otro
   para el mismo identificador con datos distintos.
 - No se requiere un test de concurrencia con base de datos: la operación es

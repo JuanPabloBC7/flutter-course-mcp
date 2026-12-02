@@ -38,7 +38,7 @@ npm run typecheck    # tipos de src, tests y scripts
 
 ```bash
 npm test             # runner nativo de Node (node:test), sin framework
-npm run escenarios   # los 5 escenarios de aceptación contra build/index.js
+npm run escenarios   # los 6 escenarios de aceptación contra build/index.js
 ```
 
 Los tests de reglas (R1 a R5) no usan MCP. Los de servidor y escenarios levantan
@@ -100,6 +100,7 @@ La sesión con un agente real (Kiro) está registrada en `evidencia/sesion-agent
 | R3 | Débito y crédito atómicos | `TRANSFER_FAILED` |
 | R4 | Asientos que suman cero por moneda (cuentas `FX_CLEARING_*`) | n/a |
 | R5 | Idempotencia por `idempotencyKey` | `IDEMPOTENCY_KEY_REUSED` |
+| R6 | Tope de supervisión: más de 5 000 USD equivalentes | `REQUIRES_SUPERVISION` |
 
 Otros códigos: `SAME_WALLET`, `WALLET_NOT_FOUND`, `CURRENCY_MISMATCH`, `INVALID_AMOUNT`.
 Los errores de negocio llegan como resultado con `isError: true`, nunca como

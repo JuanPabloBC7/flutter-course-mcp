@@ -126,13 +126,13 @@ describe('cotizar', () => {
 describe('R1 saldo nunca negativo', () => {
   it('rechaza con INSUFFICIENT_FUNDS y el mensaje exacto sin cambiar saldos', () => {
     const h = makeHarness();
-    const quoteId = quoteUsdEur(h, 1_000_000);
+    const quoteId = quoteUsdEur(h, 100_000);
     const before = balances(h.wallets);
     const error = unwrapError(
       h.engine.transfer({ originId: 'W-001', destinationId: 'W-002', quoteId, idempotencyKey: KEY_1 }),
     );
     assert.equal(error.code, 'INSUFFICIENT_FUNDS');
-    assert.ok(error.message.includes('Saldo disponible: 50000; monto requerido: 1000000'));
+    assert.ok(error.message.includes('Saldo disponible: 50000; monto requerido: 100000'));
     assert.deepEqual(balances(h.wallets), before);
     assert.equal(h.engine.journal().length, 0);
   });
@@ -160,6 +160,56 @@ describe('R1 saldo nunca negativo', () => {
   });
 });
 
+describe('R6 tope de supervision (5 000 USD equivalentes)', () => {
+  // Intenta transferir y devuelve el resultado; el origen recibe saldo suficiente para aislar la regla.
+  function transferWithBalance(origin: 'W-001' | 'W-003', destination: 'W-002' | 'W-001', quoteInput: { origin: 'USD' | 'COP' | 'EUR'; destination: 'USD' | 'EUR'; amount: number }) {
+    const h = makeHarness();
+    const originWallet = h.wallets.get(origin);
+    if (originWallet) {
+      originWallet.balance = 10_000_000_000;
+    }
+    const quoteId = unwrap(h.engine.quote(quoteInput)).quoteId;
+    const before = balances(h.wallets);
+    const result = h.engine.transfer({ originId: origin, destinationId: destination, quoteId, idempotencyKey: KEY_1 });
+    return { h, result, before };
+  }
+  it('rechaza con REQUIRES_SUPERVISION un monto de mas de 5 000 USD y no mueve dinero', () => {
+    const { h, result, before } = transferWithBalance('W-001', 'W-002', { origin: 'USD', destination: 'EUR', amount: 500_001 });
+    assert.equal(unwrapError(result).code, 'REQUIRES_SUPERVISION');
+    assert.deepEqual(balances(h.wallets), before);
+    assert.equal(h.engine.journal().length, 0);
+  });
+  it('permite un monto igual a 5 000 USD', () => {
+    const { result } = transferWithBalance('W-001', 'W-002', { origin: 'USD', destination: 'EUR', amount: 500_000 });
+    assert.equal(result.ok, true);
+  });
+  it('convierte a USD con la tabla de tasas: COP justo en el tope se permite y uno mas se rechaza', () => {
+    const allowed = transferWithBalance('W-003', 'W-001', { origin: 'COP', destination: 'USD', amount: 2_000_000_000 });
+    assert.equal(allowed.result.ok, true);
+    const rejected = transferWithBalance('W-003', 'W-001', { origin: 'COP', destination: 'USD', amount: 2_000_000_001 });
+    assert.equal(unwrapError(rejected.result).code, 'REQUIRES_SUPERVISION');
+  });
+  it('se evalua antes que el saldo: un monto sobre el tope pide supervision aunque falte saldo', () => {
+    const h = makeHarness();
+    const quoteId = quoteUsdEur(h, 1_000_000);
+    const error = unwrapError(
+      h.engine.transfer({ originId: 'W-001', destinationId: 'W-002', quoteId, idempotencyKey: KEY_1 }),
+    );
+    assert.equal(error.code, 'REQUIRES_SUPERVISION');
+  });
+  it('no consume la cotizacion al rechazar: un segundo intento sigue pidiendo supervision', () => {
+    const h = makeHarness();
+    const origin = h.wallets.get('W-001');
+    if (origin) {
+      origin.balance = 10_000_000_000;
+    }
+    const quoteId = quoteUsdEur(h, 500_001);
+    const first = h.engine.transfer({ originId: 'W-001', destinationId: 'W-002', quoteId, idempotencyKey: KEY_1 });
+    const second = h.engine.transfer({ originId: 'W-001', destinationId: 'W-002', quoteId, idempotencyKey: KEY_2 });
+    assert.equal(unwrapError(first).code, 'REQUIRES_SUPERVISION');
+    assert.equal(unwrapError(second).code, 'REQUIRES_SUPERVISION');
+  });
+});
 describe('R2 cotizacion vigente', () => {
   it('acepta una cotizacion de menos de 60 s', () => {
     const h = makeHarness();

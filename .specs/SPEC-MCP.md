@@ -43,9 +43,9 @@ Notas de diseño de las primitivas:
 - Las salidas son pequeñas: un saldo, una cotización o un resultado de
   transferencia con sus asientos.
 
-## 3. Reglas de negocio del servidor (R1 a R5)
+## 3. Reglas de negocio del servidor (R1 a R6)
 
-La numeración R1 a R5 es la misma en esta spec, en los tests y en los comentarios
+La numeración R1 a R6 es la misma en esta spec, en los tests y en los comentarios
 del código. No coincide con la numeración de SPEC-TRANSFER; el mapeo está en la
 sección 7.
 
@@ -84,6 +84,14 @@ sección 7.
   consulta de la llave se hace antes que cualquier otra validación, de modo que
   un reintento legítimo no falla por haber vencido la cotización.
 
+- **R6. Tope de supervisión.** *Dado* una transferencia cuyo monto de origen
+  equivale a más de 5 000 USD (500 000 centavos de USD), *cuando* se crea la
+  transferencia, *entonces* el servidor responde `REQUIRES_SUPERVISION`, no mueve
+  dinero y no consume la cotización. El equivalente en USD se calcula con la tabla
+  interna de tasas, sin redondeo. Un monto igual a 5 000 USD se permite. La regla
+  se evalúa después de validar la cotización y las monedas, y **antes** que el
+  saldo (R1): un monto sobre el tope pide supervisión aunque además supere el
+  saldo. Es el escalamiento E1 de `AGENT-OPERADOR.md`.
 Validaciones transversales (no numeradas, con su código de error):
 
 - El monto debe ser un entero positivo, sin decimales y con tope de
@@ -105,6 +113,7 @@ SDK los informa como resultado con `isError` y el texto "Input validation error"
 | Código | Significado | Sugerencia al agente |
 | --- | --- | --- |
 | `INSUFFICIENT_FUNDS` | El saldo de origen es menor que el monto (R1). Muestra "Saldo disponible: X; monto requerido: Y". | Reducir el monto o elegir otra billetera de origen. No reintentar igual. |
+| `REQUIRES_SUPERVISION` | El monto equivale a más de 5 000 USD (R6). | Escalar a supervisión humana. No reintentar ni dividir el monto. |
 | `QUOTE_EXPIRED` | La cotización no existe, ya se usó o tiene 60 s o más (R2). | Llamar a `cotizar` otra vez y usar el nuevo `cotizacionId`. |
 | `SAME_WALLET` | Origen y destino son la misma billetera. | Elegir una billetera destino distinta. |
 | `WALLET_NOT_FOUND` | Alguna billetera no existe. Incluye los ids válidos. | Usar uno de los ids listados. |
@@ -126,8 +135,8 @@ Se ejecutan de forma automática contra el servidor real por stdio.
    `specs://SPEC-TRANSFER`, *entonces* obtiene el saldo de W-003 en COP y el texto
    de la spec con las reglas.
 3. **Saldo insuficiente.** *Dado* W-001 con 50 000, *cuando* se intenta
-   transferir 1 000 000 centavos (10 000 USD), *entonces* responde
-   `INSUFFICIENT_FUNDS` con "Saldo disponible: 50000; monto requerido: 1000000" y
+   transferir 100 000 centavos (1 000 USD), *entonces* responde
+   `INSUFFICIENT_FUNDS` con "Saldo disponible: 50000; monto requerido: 100000" y
    ningún saldo cambia (R1).
 4. **Cotización vieja.** *Dado* una cotización con más de 60 s de antigüedad,
    *cuando* se crea la transferencia, *entonces* responde `QUOTE_EXPIRED` y
@@ -136,6 +145,10 @@ Se ejecutan de forma automática contra el servidor real por stdio.
 5. **Reintento con la misma llave.** *Dado* una transferencia ya completada,
    *cuando* se repite con la misma `idempotencyKey`, *entonces* el resultado es
    idéntico y no hay un segundo débito (R5).
+6. **Tope de supervisión.** *Dado* W-001 con 50 000, *cuando* se cotiza y se
+   intenta transferir 1 000 000 centavos (10 000 USD), *entonces* responde
+   `REQUIRES_SUPERVISION`, sugiere escalar a supervisión humana y ningún saldo
+   cambia (R6).
 
 ## 6. No-objetivos
 
@@ -187,6 +200,7 @@ Otras decisiones:
 | R3, atomicidad débito y crédito | R8, operación atómica |
 | R4, asientos que suman cero por moneda | R9, partida doble |
 | R5, idempotencia por llave | R10, reintento sin segunda transferencia |
+| R6, tope de supervisión (5 000 USD) | Ninguna: es el escalamiento E1 de `AGENT-OPERADOR.md` |
 
 Reglas de SPEC-TRANSFER cubiertas por validaciones transversales: R1 (billetera
 origen, destino y monto en unidad mínima) y R2 (monto mayor que cero) se cubren

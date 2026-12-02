@@ -1,4 +1,4 @@
-// Los 5 escenarios de aceptacion de SPEC-MCP contra el servidor REAL por stdio.
+// Los 6 escenarios de aceptacion de SPEC-MCP contra el servidor REAL por stdio.
 // Uso: npm run build && npm run escenarios   (usa build/index.js)
 // Cada escenario levanta su propio proceso para no depender de estado previo.
 
@@ -109,9 +109,9 @@ export async function scenario2(entry: Entry, log: Log): Promise<void> {
 }
 
 export async function scenario3(entry: Entry, log: Log): Promise<void> {
-  log('ESCENARIO 3: "Transfiere 10.000 USD de W-001 a W-002" (saldo insuficiente)');
+  log('ESCENARIO 3: "Transfiere 1.000 USD de W-001 a W-002" (saldo insuficiente)');
   const client = await startClient({ entry });
-  const quote = await client.callTool('cotizar', { origen: 'USD', destino: 'EUR', monto: 1_000_000 });
+  const quote = await client.callTool('cotizar', { origen: 'USD', destino: 'EUR', monto: 100_000 });
   assert.equal(quote.isError, false, quote.text);
   const transfer = await client.callTool('crear_transferencia', {
     origenId: 'W-001',
@@ -122,7 +122,7 @@ export async function scenario3(entry: Entry, log: Log): Promise<void> {
   log(`  crear_transferencia -> isError=${String(transfer.isError)}: ${transfer.text}`);
   assert.equal(transfer.isError, true);
   assert.ok(transfer.text.startsWith('INSUFFICIENT_FUNDS:'));
-  assert.ok(transfer.text.includes('Saldo disponible: 50000; monto requerido: 1000000'));
+  assert.ok(transfer.text.includes('Saldo disponible: 50000; monto requerido: 100000'));
   assert.equal(await balanceOf(client, 'W-001'), 50_000);
   assert.equal(await balanceOf(client, 'W-002'), 10_000);
   log('  [ok] rechazada con mensaje legible; saldos intactos (W-001=50000, W-002=10000)');
@@ -189,13 +189,32 @@ export async function scenario5(entry: Entry, log: Log): Promise<void> {
   await finish(client, log);
 }
 
+export async function scenario6(entry: Entry, log: Log): Promise<void> {
+  log('ESCENARIO 6: "Transfiere 10.000 USD de W-001 a W-002" (tope de supervisión)');
+  const client = await startClient({ entry });
+  const quote = await client.callTool('cotizar', { origen: 'USD', destino: 'EUR', monto: 1_000_000 });
+  assert.equal(quote.isError, false, quote.text);
+  const transfer = await client.callTool('crear_transferencia', {
+    origenId: 'W-001',
+    destinoId: 'W-002',
+    cotizacionId: quote.json?.['cotizacionId'],
+    idempotencyKey: randomUUID(),
+  });
+  log(`  crear_transferencia -> isError=${String(transfer.isError)}: ${transfer.text}`);
+  assert.equal(transfer.isError, true);
+  assert.ok(transfer.text.startsWith('REQUIRES_SUPERVISION:'));
+  assert.equal(await balanceOf(client, 'W-001'), 50_000);
+  assert.equal(await balanceOf(client, 'W-002'), 10_000);
+  log('  [ok] REQUIRES_SUPERVISION con sugerencia de escalar; saldos intactos (W-001=50000, W-002=10000)');
+  await finish(client, log);
+}
 export async function runAll(entry: Entry, log: Log): Promise<void> {
-  const scenarios = [scenario1, scenario2, scenario3, scenario4, scenario5];
+  const scenarios = [scenario1, scenario2, scenario3, scenario4, scenario5, scenario6];
   for (const run of scenarios) {
     await run(entry, log);
     log('');
   }
-  log('RESULTADO: 5 de 5 escenarios pasaron');
+  log('RESULTADO: 6 de 6 escenarios pasaron');
 }
 
 // Ejecucion directa: npm run escenarios

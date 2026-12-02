@@ -17,6 +17,9 @@ export const MAX_QUOTE_TTL_MS = 60_000;
 // Tope de monto: evita desbordes al convertir (1e12 * 4000 < Number.MAX_SAFE_INTEGER).
 export const MAX_AMOUNT = 1_000_000_000_000;
 
+// Tope de supervision (R6): un monto que equivale a mas de 5 000 USD (500 000 centavos de USD)
+// no se ejecuta sin supervision humana.
+export const SUPERVISION_LIMIT_USD_CENTS = 500_000n;
 // Escala de las tasas: 1_000_000 equivale a 1.0.
 const RATE_SCALE = 1_000_000n;
 
@@ -31,6 +34,7 @@ export type RateTable = Record<Currency, Record<Currency, bigint>>;
 
 export type ErrorCode =
   | 'INSUFFICIENT_FUNDS'
+  | 'REQUIRES_SUPERVISION'
   | 'QUOTE_EXPIRED'
   | 'SAME_WALLET'
   | 'WALLET_NOT_FOUND'
@@ -298,6 +302,16 @@ export function createEngine(options: EngineOptions): Engine {
         );
       }
 
+      // R6: tope de supervision. Se evalua ANTES que el saldo (R1) y con la tabla interna de
+      // tasas, sin redondeo: el monto igual al tope se permite.
+      const usdEquivalent = BigInt(quote.amount) * rates[quote.origin].USD;
+      if (usdEquivalent > SUPERVISION_LIMIT_USD_CENTS * RATE_SCALE) {
+        return fail(
+          'REQUIRES_SUPERVISION',
+          'El monto supera 5000 USD equivalentes y requiere supervisión humana.',
+          'Escala a supervisión humana. No reintentes ni dividas el monto.',
+        );
+      }
       // R1: saldo nunca negativo. Saldo igual al monto esta permitido.
       if (origin.balance < quote.amount) {
         return fail(
