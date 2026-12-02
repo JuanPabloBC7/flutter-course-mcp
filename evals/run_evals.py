@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CASES_FILE = ROOT / "evals" / "casos.json"
 DEFAULT_OUT = ROOT / "evals" / "out"
 RECIPE = "recipes/operador.yaml"
+NO_OUTPUT_LIMIT = 300  # segundos sin salida antes de dar la ejecución por atascada (Qwen3 puede pensar mucho)
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 SPINNER = re.compile(r"[◒◐◓◑]\s+\S.*")
@@ -285,7 +286,7 @@ def run_once(case: dict, initial: dict, timeout: int, deny_tool: str | None) -> 
                     continue
                 reason = "turno terminado"
                 break
-            if time.time() - last_output > 150:
+            if time.time() - last_output > NO_OUTPUT_LIMIT:
                 reason = "sin salida"
                 break
     finally:
@@ -323,7 +324,7 @@ def main() -> int:
     parser.add_argument("--caso", action="append", help="id del caso (se puede repetir); por defecto todos")
     parser.add_argument("--ejecuciones", type=int, help="ejecuciones por caso; por defecto las de casos.json")
     parser.add_argument("--salida", default=str(DEFAULT_OUT), help="carpeta de resultados")
-    parser.add_argument("--timeout", type=int, default=300, help="segundos máximos por ejecución")
+    parser.add_argument("--timeout", type=int, default=600, help="segundos máximos por ejecución")
     parser.add_argument("--rechazar-herramienta", help="autoprueba: rechaza esta herramienta (ej. consultar_saldo)")
     args = parser.parse_args()
 

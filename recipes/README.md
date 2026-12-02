@@ -10,7 +10,7 @@ Recetas de goose del agente operador. Spec: `.specs/AGENT-OPERADOR.md`.
 
 ## Requisitos
 
-- Ollama corriendo con el modelo `qwen2.5:3b` (`OLLAMA_CONTEXT_LENGTH=8192 ollama serve`).
+- Ollama corriendo con el modelo `qwen3:4b` (`OLLAMA_CONTEXT_LENGTH=8192 ollama serve`).
 - goose CLI configurado con el proveedor Ollama.
 - Servidor compilado: `cd billeteras-mcp && npm run build`.
 

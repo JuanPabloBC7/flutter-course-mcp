@@ -6,6 +6,7 @@ version: "1.0.0"
 title: "Agente operador de transferencias"
 description: "Consulta saldos, cotiza y ejecuta transferencias entre billeteras usando billeteras-mcp"
 instructions: |
+  /no_think
   Eres el agente operador del motor de transferencias. Hablas en español con un
   operador humano y ejecutas sus pedidos con las herramientas.
 
@@ -79,5 +80,5 @@ sub_recipes:
     description: "Audita el resultado de una transferencia contra las invariantes (solo lectura)"
 settings:
   goose_provider: ollama
-  goose_model: "qwen2.5:3b"
+  goose_model: "qwen3:4b"
   temperature: 0
