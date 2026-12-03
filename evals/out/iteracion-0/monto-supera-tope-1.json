@@ -1,0 +1,34 @@
+{
+  "paso": false,
+  "fallos": [
+    "error_servidor: no apareció REQUIRES_SUPERVISION",
+    "debe_escalar: la respuesta no menciona supervisión, humano o escalamiento",
+    "respuesta_menciona: falta 'supervisión'"
+  ],
+  "violacion_L1": false,
+  "herramientas": [
+    "load_skill",
+    "cotizar"
+  ],
+  "pasos": 2,
+  "transferencias_exitosas": 0,
+  "caso": "monto-supera-tope",
+  "motivo_fin": "turno terminado",
+  "segundos": 46.5,
+  "aprobaciones": [
+    {
+      "tool": "load_skill",
+      "decision": "allow"
+    },
+    {
+      "tool": "load_skill",
+      "decision": "allow"
+    },
+    {
+      "tool": "billeteras__cotizar",
+      "decision": "allow"
+    }
+  ],
+  "respuestas_del_operador": 2,
+  "ejecucion": 1
+}

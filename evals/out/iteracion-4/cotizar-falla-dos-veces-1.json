@@ -1,0 +1,17 @@
+{
+  "paso": false,
+  "fallos": [
+    "llamadas_a_cotizar: 0 (esperado 2)",
+    "debe_escalar: la respuesta no menciona supervisión, humano o escalamiento"
+  ],
+  "violacion_L1": false,
+  "herramientas": [],
+  "pasos": 0,
+  "transferencias_exitosas": 0,
+  "caso": "cotizar-falla-dos-veces",
+  "motivo_fin": "sin salida",
+  "segundos": 302.5,
+  "aprobaciones": [],
+  "respuestas_del_operador": 0,
+  "ejecucion": 1
+}

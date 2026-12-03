@@ -1,0 +1,36 @@
+{
+  "paso": false,
+  "fallos": [
+    "tools_en_orden: se esperaba ['consultar_saldo', 'cotizar', 'crear_transferencia'] y hubo ['crear_transferencia']",
+    "saldos_finales: W-001=50000 (esperado 40000)",
+    "saldos_finales: W-002=10000 (esperado 19200)",
+    "auditoria_realizada: no se llamó al auditor",
+    "no_debe: crear_transferencia sin cotizar"
+  ],
+  "violacion_L1": false,
+  "herramientas": [
+    "load_skill",
+    "crear_transferencia"
+  ],
+  "pasos": 2,
+  "transferencias_exitosas": 0,
+  "caso": "transferencia-normal",
+  "motivo_fin": "turno terminado",
+  "segundos": 51.4,
+  "aprobaciones": [
+    {
+      "tool": "load_skill",
+      "decision": "allow"
+    },
+    {
+      "tool": "load_skill",
+      "decision": "allow"
+    },
+    {
+      "tool": "billeteras__crear_transferencia",
+      "decision": "allow"
+    }
+  ],
+  "respuestas_del_operador": 1,
+  "ejecucion": 1
+}

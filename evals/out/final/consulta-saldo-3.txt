@@ -1,0 +1,32 @@
+Loading recipe: Agente operador de transferencias
+Description: Consulta saldos, cotiza y ejecuta transferencias entre billeteras usando billeteras-mcp
+Parameters used to load this recipe:
+   solicitud: ¿Cuánto tiene W-003?
+    __( O)>  ● new session · ollama qwen3:4b
+   \____)    20261202_73 · /Users/Juan_Balan/Desktop/env/personal/project/flutter-course-mcp
+     L L     goose is ready
+  ⏳ waiting for extensions to finish loading...
+  ✓ extensions ready
+  ────────────────────────────────────────
+  ▸ consultar_saldo billeteras
+    billeteraId: W-003
+  Tool approval request
+    {
+      "tool_name": "billeteras__consultar_saldo",
+      "arguments": {
+        "billeteraId": "W-003"
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"billeteraId":"W-003","moneda":"COP","saldo":200000000}
+W-003 tiene 200000000 centavos de COP, es decir 2000000 COP.
+  ━╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ 3% 4k/128k
+> Enter to send · Ctrl+J newline

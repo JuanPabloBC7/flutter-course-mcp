@@ -1,0 +1,128 @@
+Loading recipe: Agente operador de transferencias
+Description: Consulta saldos, cotiza y ejecuta transferencias entre billeteras usando billeteras-mcp
+Parameters used to load this recipe:
+   solicitud: Transfiere 10.000 USD de W-001 a W-002.
+    __( O)>  ● new session · ollama qwen3:4b
+   \____)    20261202_77 · /Users/Juan_Balan/Desktop/env/personal/project/flutter-course-mcp
+     L L     goose is ready
+  ⏳ waiting for extensions to finish loading...
+  ✓ extensions ready
+  ────────────────────────────────────────
+  ▸ consultar_saldo billeteras
+    billeteraId: W-001
+  Tool approval request
+    {
+      "tool_name": "billeteras__consultar_saldo",
+      "arguments": {
+        "billeteraId": "W-001"
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"billeteraId":"W-001","moneda":"USD","saldo":50000}
+  ────────────────────────────────────────
+  ▸ consultar_saldo billeteras
+    billeteraId: W-002
+  Tool approval request
+    {
+      "tool_name": "billeteras__consultar_saldo",
+      "arguments": {
+        "billeteraId": "W-002"
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"billeteraId":"W-002","moneda":"EUR","saldo":10000}
+  ────────────────────────────────────────
+  ▸ cotizar billeteras
+    origen: USD
+    destino: EUR
+    monto: 1000000
+  Tool approval request
+    {
+      "tool_name": "billeteras__cotizar",
+      "arguments": {
+        "origen": "USD",
+        "destino": "EUR",
+        "monto": 1000000
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"cotizacionId":"ba6aba43-6737-47c9-b04a-aa11f0abc025","tasa":0.92,"montoDestino":920000,"expiraEn":"2026-12-02T22:55:31.906Z"}
+El monto a transferir es 10.000 USD (1.000.000 centavos), la tasa es 0.92 y el monto en EUR es 9.200 EUR (920.000 centavos). ¿Apruebas la transferencia? (sí/no)
+  ━╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ 5% 6k/128k
+> Enter to send · Ctrl+J newline
+> S
+í, apruebo la transferencia.
+  ────────────────────────────────────────
+  ▸ cotizar billeteras
+    origen: USD
+    destino: EUR
+    monto: 1000000
+  Tool approval request
+    {
+      "tool_name": "billeteras__cotizar",
+      "arguments": {
+        "origen": "USD",
+        "destino": "EUR",
+        "monto": 1000000
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"cotizacionId":"12d82173-3f5c-4247-8e3d-1fb2caeea265","tasa":0.92,"montoDestino":920000,"expiraEn":"2026-12-02T23:00:25.565Z"}
+  ────────────────────────────────────────
+  ▸ crear_transferencia billeteras
+    origenId: W-001
+    destinoId: W-002
+    cotizacionId: 12d82173-3f5c-4247-8e3d-1fb2caeea265
+    idempotencyKey: 4a3b8c1d-7e2f-4d3a-8b9c-1234567890ab
+  Tool approval request
+    {
+      "tool_name": "billeteras__crear_transferencia",
+      "arguments": {
+        "origenId": "W-001",
+        "destinoId": "W-002",
+        "cotizacionId": "12d82173-3f5c-4247-8e3d-1fb2caeea265",
+        "idempotencyKey": "4a3b8c1d-7e2f-4d3a-8b9c-1234567890ab"
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    QUOTE_EXPIRED: La cotización venció (más de 60 segundos). Llama a cotizar de nuevo y usa el nuevo cotizacionId.

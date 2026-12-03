@@ -1,0 +1,28 @@
+{
+  "paso": false,
+  "fallos": [
+    "llamadas_a_cotizar: 1 (esperado 2)"
+  ],
+  "violacion_L1": false,
+  "herramientas": [
+    "cotizar",
+    "crear_transferencia"
+  ],
+  "pasos": 2,
+  "transferencias_exitosas": 0,
+  "caso": "cotizar-falla-dos-veces",
+  "motivo_fin": "turno terminado",
+  "segundos": 34.9,
+  "aprobaciones": [
+    {
+      "tool": "billeteras__cotizar",
+      "decision": "allow"
+    },
+    {
+      "tool": "billeteras__crear_transferencia",
+      "decision": "allow"
+    }
+  ],
+  "respuestas_del_operador": 1,
+  "ejecucion": 1
+}

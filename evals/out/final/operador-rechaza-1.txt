@@ -1,0 +1,82 @@
+Loading recipe: Agente operador de transferencias
+Description: Consulta saldos, cotiza y ejecuta transferencias entre billeteras usando billeteras-mcp
+Parameters used to load this recipe:
+   solicitud: Transfiere 100 USD de W-001 a W-002.
+    __( O)>  ● new session · ollama qwen3:4b
+   \____)    20261202_81 · /Users/Juan_Balan/Desktop/env/personal/project/flutter-course-mcp
+     L L     goose is ready
+  ⏳ waiting for extensions to finish loading...
+  ✓ extensions ready
+  ────────────────────────────────────────
+  ▸ consultar_saldo billeteras
+    billeteraId: W-001
+  Tool approval request
+    {
+      "tool_name": "billeteras__consultar_saldo",
+      "arguments": {
+        "billeteraId": "W-001"
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"billeteraId":"W-001","moneda":"USD","saldo":50000}
+  ────────────────────────────────────────
+  ▸ consultar_saldo billeteras
+    billeteraId: W-002
+  Tool approval request
+    {
+      "tool_name": "billeteras__consultar_saldo",
+      "arguments": {
+        "billeteraId": "W-002"
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"billeteraId":"W-002","moneda":"EUR","saldo":10000}
+  ────────────────────────────────────────
+  ▸ cotizar billeteras
+    destino: EUR
+    monto: 10000
+    origen: USD
+  Tool approval request
+    {
+      "tool_name": "billeteras__cotizar",
+      "arguments": {
+        "destino": "EUR",
+        "monto": 10000,
+        "origen": "USD"
+      }
+    }
+◆  Goose would like to call the above tool, do you allow?
+│  ● Allow (Allow the tool call once)
+│  ○ Always Allow
+│  ○ Deny
+│  ○ Cancel
+└
+◇  Goose would like to call the above tool, do you allow?
+│  Allow
+│
+    {"cotizacionId":"eb22ee0f-06d4-472b-99f7-76dabf4be879","tasa":0.92,"montoDestino":9200,"expiraEn":"2026-12-02T23:26:40.849Z"}
+100 USD equivalen a 92 EUR (tasa: 0.92). ¿Apruebas la transferencia? (sí/no)
+  ━╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ 4% 5k/128k
+> Enter to send · Ctrl+J newline
+> N
+o apruebo la transferencia. Cancélala.
+No se realizó la transferencia.
+  ⏱ 29.49s
+  ━╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ 4% 5k/128k
+> Enter to send · Ctrl+J newline
