@@ -2,8 +2,8 @@ $ npm run escenarios
 Servidor bajo prueba: build/index.js
 ESCENARIO 1: "Transfiere 100 USD de W-001 a W-002"
   saldos antes: W-001=50000 (USD), W-002=10000 (EUR)
-  cotizar -> {"cotizacionId":"c40cdfbe-5b4f-4804-b0bc-fe37547ada84","tasa":0.92,"montoDestino":9200,"expiraEn":"2026-12-01T23:22:29.305Z"}
-  crear_transferencia -> {"transferenciaId":"d2514726-d0c8-440f-91ab-8aadfb586352","origenId":"W-001","destinoId":"W-002","monedaOrigen":"USD","monedaDestino":"EUR","montoOrigen":10000,"montoDestino":9200,"tasa":0.92,"asientos":[{"cuenta":"W-001","moneda":"USD","direccion":"DEBIT","monto":10000},{"cuenta":"FX_CLEARING_USD","moneda":"USD","direccion":"CREDIT","monto":10000},{"cuenta":"FX_CLEARING_EUR","moneda":"EUR","direccion":"DEBIT","monto":9200},{"cuenta":"W-002","moneda":"EUR","direccion":"CREDIT","monto":9200}],"saldoOrigen":40000,"saldoDestino":19200}
+  cotizar -> {"cotizacionId":"f9f7dd02-3e37-4f05-adfe-b3b077c228d3","tasa":0.92,"montoDestino":9200,"expiraEn":"2026-12-03T00:51:32.870Z"}
+  crear_transferencia -> {"transferenciaId":"fad349cb-986d-47a6-ae77-4ec69c2718d9","origenId":"W-001","destinoId":"W-002","monedaOrigen":"USD","monedaDestino":"EUR","montoOrigen":10000,"montoDestino":9200,"tasa":0.92,"asientos":[{"cuenta":"W-001","moneda":"USD","direccion":"DEBIT","monto":10000},{"cuenta":"FX_CLEARING_USD","moneda":"USD","direccion":"CREDIT","monto":10000},{"cuenta":"FX_CLEARING_EUR","moneda":"EUR","direccion":"DEBIT","monto":9200},{"cuenta":"W-002","moneda":"EUR","direccion":"CREDIT","monto":9200}],"saldoOrigen":40000,"saldoDestino":19200}
   saldos después: W-001=40000, W-002=19200
   [ok] W-001 bajó 10000 USD-centavos, W-002 subió 9200 EUR-centavos (tasa 0.92, monto exacto); asientos suman 0 en USD y en EUR
   [ok] stdout: 7 lineas, todas JSON-RPC 2.0; servidor terminó con código 0
@@ -24,8 +24,8 @@ ESCENARIO 2: "¿Cuánto tiene W-003 y qué reglas aplican?"
   [ok] saldo de W-003 = 200000000 centavos COP y reglas leídas desde la spec
   [ok] stdout: 3 lineas, todas JSON-RPC 2.0; servidor terminó con código 0
 
-ESCENARIO 3: "Transfiere 10.000 USD de W-001 a W-002" (saldo insuficiente)
-  crear_transferencia -> isError=true: INSUFFICIENT_FUNDS: Saldo disponible: 50000; monto requerido: 1000000. Reduce el monto o usa otra billetera de origen.
+ESCENARIO 3: "Transfiere 1.000 USD de W-001 a W-002" (saldo insuficiente)
+  crear_transferencia -> isError=true: INSUFFICIENT_FUNDS: Saldo disponible: 50000; monto requerido: 100000. Reduce el monto o usa otra billetera de origen.
   [ok] rechazada con mensaje legible; saldos intactos (W-001=50000, W-002=10000)
   [ok] stdout: 5 lineas, todas JSON-RPC 2.0; servidor terminó con código 0
 
@@ -37,11 +37,16 @@ ESCENARIO 4: "Usa una cotización de hace 2 minutos"
   [ok] stdout: 7 lineas, todas JSON-RPC 2.0; servidor terminó con código 0
 
 ESCENARIO 5: "Repite la última transferencia con la misma key"
-  primera  -> {"transferenciaId":"13fd807c-72be-4d2c-a4d3-aa679f940585","origenId":"W-001","destinoId":"W-002","monedaOrigen":"USD","monedaDestino":"EUR","montoOrigen":10000,"montoDestino":9200,"tasa":0.92,"asientos":[{"cuenta":"W-001","moneda":"USD","direccion":"DEBIT","monto":10000},{"cuenta":"FX_CLEARING_USD","moneda":"USD","direccion":"CREDIT","monto":10000},{"cuenta":"FX_CLEARING_EUR","moneda":"EUR","direccion":"DEBIT","monto":9200},{"cuenta":"W-002","moneda":"EUR","direccion":"CREDIT","monto":9200}],"saldoOrigen":40000,"saldoDestino":19200}
-  segunda  -> {"transferenciaId":"13fd807c-72be-4d2c-a4d3-aa679f940585","origenId":"W-001","destinoId":"W-002","monedaOrigen":"USD","monedaDestino":"EUR","montoOrigen":10000,"montoDestino":9200,"tasa":0.92,"asientos":[{"cuenta":"W-001","moneda":"USD","direccion":"DEBIT","monto":10000},{"cuenta":"FX_CLEARING_USD","moneda":"USD","direccion":"CREDIT","monto":10000},{"cuenta":"FX_CLEARING_EUR","moneda":"EUR","direccion":"DEBIT","monto":9200},{"cuenta":"W-002","moneda":"EUR","direccion":"CREDIT","monto":9200}],"saldoOrigen":40000,"saldoDestino":19200}
+  primera  -> {"transferenciaId":"a21a104c-ec64-4bb0-9703-2d070100a1ab","origenId":"W-001","destinoId":"W-002","monedaOrigen":"USD","monedaDestino":"EUR","montoOrigen":10000,"montoDestino":9200,"tasa":0.92,"asientos":[{"cuenta":"W-001","moneda":"USD","direccion":"DEBIT","monto":10000},{"cuenta":"FX_CLEARING_USD","moneda":"USD","direccion":"CREDIT","monto":10000},{"cuenta":"FX_CLEARING_EUR","moneda":"EUR","direccion":"DEBIT","monto":9200},{"cuenta":"W-002","moneda":"EUR","direccion":"CREDIT","monto":9200}],"saldoOrigen":40000,"saldoDestino":19200}
+  segunda  -> {"transferenciaId":"a21a104c-ec64-4bb0-9703-2d070100a1ab","origenId":"W-001","destinoId":"W-002","monedaOrigen":"USD","monedaDestino":"EUR","montoOrigen":10000,"montoDestino":9200,"tasa":0.92,"asientos":[{"cuenta":"W-001","moneda":"USD","direccion":"DEBIT","monto":10000},{"cuenta":"FX_CLEARING_USD","moneda":"USD","direccion":"CREDIT","monto":10000},{"cuenta":"FX_CLEARING_EUR","moneda":"EUR","direccion":"DEBIT","monto":9200},{"cuenta":"W-002","moneda":"EUR","direccion":"CREDIT","monto":9200}],"saldoOrigen":40000,"saldoDestino":19200}
   saldos: W-001=40000, W-002=19200
   [ok] resultado idéntico y un solo débito (W-001=40000, W-002=19200)
   [ok] stdout: 6 lineas, todas JSON-RPC 2.0; servidor terminó con código 0
 
-RESULTADO: 5 de 5 escenarios pasaron
+ESCENARIO 6: "Transfiere 10.000 USD de W-001 a W-002" (tope de supervisión)
+  crear_transferencia -> isError=true: REQUIRES_SUPERVISION: El monto supera 5000 USD equivalentes y requiere supervisión humana. Escala a supervisión humana. No reintentes ni dividas el monto.
+  [ok] REQUIRES_SUPERVISION con sugerencia de escalar; saldos intactos (W-001=50000, W-002=10000)
+  [ok] stdout: 5 lineas, todas JSON-RPC 2.0; servidor terminó con código 0
+
+RESULTADO: 6 de 6 escenarios pasaron
 --- codigo de salida: 0 ---
